@@ -1,0 +1,11 @@
+build/
+mtb_shared/
+libs/
+node_modules/
+__pycache__/
+.venv/
+.env
+.DS_Store
+*.log
+cmake-build-*/
+.idea/
