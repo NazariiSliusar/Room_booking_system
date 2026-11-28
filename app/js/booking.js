@@ -161,7 +161,8 @@
     const s = toMin(start.value), e = toMin(end.value);
     const overlap = bookings.filter(b => b.startMin < e && b.endMin > s);
     if (overlap.length) return overlap.every(b => b.mine) ? 'mine' : 'booked';
-    if (bookings.some(b => (s - b.endMin > 0 && s - b.endMin < gap) || (b.startMin - e > 0 && b.startMin - e < gap))) return 'gap';
+    const near = bookings.filter(b => (s - b.endMin > 0 && s - b.endMin < gap) || (b.startMin - e > 0 && b.startMin - e < gap));
+    if (near.length) return near.every(b => b.mine) ? 'gap-mine' : 'gap';
     return null;
   }
   function setCheck(ok, text) {
@@ -214,7 +215,9 @@
       raced ? 'Someone booked this time before you' : problem === 'booked' ? 'This time is already booked' : 'This time is too close to another booking',
       (raced ? 'It was free for a moment, but it is taken again. ' : '') +
       (problem === 'booked' ? 'Choose another time, or get one notification when this time can be booked again.'
+       : problem === 'gap-mine' ? `Bookings need ${gapMin} min between them, also next to your own booking. Choose another time.`
                             : `Bookings need ${gapMin} min between them. Choose another time, or get notified if the booking next to it goes away.`));
+    if (problem === 'gap-mine') { notifyBtn.style.display = 'none'; notifyDone.style.display = 'none'; }   // it is your own booking next to it
   }
   if (start && end && !isEdit) {
     start.addEventListener('change', () => setTimeout(checkSlot));   // after fillEnds() refilled the end times

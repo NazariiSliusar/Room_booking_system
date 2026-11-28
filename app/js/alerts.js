@@ -36,7 +36,8 @@
   const icon = (name, cls) => { const i = el('iconify-icon', cls); i.setAttribute('icon', name); return i; };
 
   // ---- new notifications: cards in the corner of every page ----
-  const stack = el('div', 'fixed bottom-6 right-6 z-50 flex flex-col gap-3 w-80 max-w-[calc(100vw-3rem)]');
+  // bottom-left, over the sidebar: on the right they covered "Book this room" and the booking form's Confirm button
+  const stack = el('div', 'fixed bottom-4 left-4 z-50 flex flex-col gap-2 w-56 max-w-[calc(100vw-2rem)]');
   stack.id = 'alert-stack';
   stack.setAttribute('aria-live', 'polite');
   document.body.append(stack);
@@ -87,7 +88,7 @@
     list = list.filter(n => n.id !== openedHere && !hidden.has(n.id));
     setBadge(list.length);
     const key = list.map(n => n.id).join(',');
-    if (key !== shownKey) { shownKey = key; stack.replaceChildren(...list.slice(-3).map(card)); }
+    if (key !== shownKey) { shownKey = key; stack.replaceChildren(...list.slice(-2).map(card)); }
   }
 
   // ---- My bookings: "Availability alerts" ----
@@ -103,6 +104,7 @@
     if (!box) return;
     let rows;
     try { rows = await Alerts.watches(); } catch (err) { console.error('Alerts:', err); return; }
+    rows = rows.filter(r => r.status !== 'cancelled');   // removed / cancelled alerts leave the list
     const key = JSON.stringify(rows.map(r => [r.id, r.status, r.email]));
     if (key === listKey) return;
     listKey = key;
@@ -152,7 +154,11 @@
         remove.append(icon('lucide:x'), document.createTextNode('Remove'));
         remove.addEventListener('click', async () => {
           remove.disabled = true;
-          try { await Alerts.cancel(r.id); } catch (err) { alert(`Alert not removed: ${err.message}`); }
+          try {
+            await Alerts.cancel(r.id);
+            if (r.notification_id && !r.read_at) await Alerts.read(r.notification_id);   // its pop-up card and badge go too
+          } catch (err) { alert(`Alert not removed: ${err.message}`); }
+          refresh();
           listKey = '';
           renderMyAlerts();
         });
