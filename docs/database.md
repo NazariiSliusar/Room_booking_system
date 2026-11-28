@@ -12,6 +12,7 @@ Files:
 - `backend/supabase/migrations/20261128000000_init.sql` — tables, rules, status view, API functions, access rules
 - `backend/supabase/migrations/20261128000100_cron.sql` — background jobs (pg_cron)
 - `backend/supabase/migrations/20261128000200_board_format.sql` — the hardware team's message format (`ingest_board`)
+- `backend/supabase/migrations/20261128000300_nfc_attendance.sql` — NFC card mappings and attendance events
 - `backend/supabase/seed.sql` — demo data (rooms from the design, boards, demo users, bookings around "now")
 - `backend/tests/db.test.mjs` — tests
 
