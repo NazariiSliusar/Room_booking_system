@@ -254,7 +254,12 @@
     @keyframes noise-pulse { 50% { transform: scaleY(.85); } }
     .noise-voice { display: none; color: var(--noise); background: color-mix(in srgb, var(--noise) 12%, white); }
     .noise-card.talking .noise-voice { display: inline-flex; }
-    @media (prefers-reduced-motion: reduce) { .noise-card *, .noise-card { transition: none !important; animation: none !important; } }`;
+    .cam-state { background: #EEF1F5; color: #5B6575; }
+    .cam-state .cam-dot { width: 8px; height: 8px; border-radius: 50%; background: #8A94A3; }
+    .cam-state.active { background: color-mix(in srgb, #2E9E5B 12%, white); color: #1E7A45; }
+    .cam-state.active .cam-dot { background: #2E9E5B; box-shadow: 0 0 0 0 rgba(46,158,91,.5); animation: cam-live 1.8s ease-out infinite; }
+    @keyframes cam-live { 70% { box-shadow: 0 0 0 7px rgba(46,158,91,0); } 100% { box-shadow: 0 0 0 0 rgba(46,158,91,0); } }
+    @media (prefers-reduced-motion: reduce) { .noise-card *, .noise-card, .cam-dot { transition: none !important; animation: none !important; } }`;
   document.head.append(noiseCss);
 
   function paintNoise(data) {
@@ -274,11 +279,20 @@
     panel.setAttribute('aria-label', `Noise ${scale} of 5, ${sel.noiseLabel || ''}, ${sel.noiseDb ?? '?'} dB${sel.voice ? ', people talking' : ''}`);
   }
 
-  App.paintNoise = paintNoise;   // select.js repaints it when another room is clicked
+  function paintCamera(data) {
+    const pill = document.getElementById('panel-camera');
+    if (!pill) return;
+    const cam = data.selected && data.selected.camera;
+    pill.style.display = cam ? '' : 'none';               // board doesn't report it: hide
+    pill.classList.toggle('active', cam === 'active');
+  }
+
+  App.paintNoise = d => { paintNoise(d); paintCamera(d); };   // select.js repaints it when another room is clicked
 
   App.afterRender.push(data => {
     paintStatus(data);
     paintNoise(data);
+    paintCamera(data);
     if (page === 'timeline') paintTimeline(data);
     if (page === 'booking') paintPreview(data);
     tick();
