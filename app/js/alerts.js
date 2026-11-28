@@ -146,11 +146,24 @@
         go.append(icon('lucide:calendar-plus'), document.createTextNode('Book it'));
         right.append(go);
       }
+      if (r.status === 'notified') {                     // a fired alert can be removed from the list
+        const remove = el('button', 'inline-flex items-center gap-1.5 bg-surface text-text text-sm font-semibold px-3 py-1.5 rounded-md border border-border hover:bg-bg');
+        remove.type = 'button';
+        remove.append(icon('lucide:x'), document.createTextNode('Remove'));
+        remove.addEventListener('click', async () => {
+          remove.disabled = true;
+          try { await Alerts.cancel(r.id); } catch (err) { alert(`Alert not removed: ${err.message}`); }
+          listKey = '';
+          renderMyAlerts();
+        });
+        right.append(remove);
+      }
       row.append(left, right);
       return row;
     }));
   }
 
+  Alerts.refresh = () => { listKey = ''; return refresh(); };   // My bookings calls this after a cancel
   refresh();
   setInterval(refresh, 10000);
 })();

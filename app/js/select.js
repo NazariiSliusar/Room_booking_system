@@ -89,6 +89,8 @@
     show(el);
   }
 
+  App.select = select;   // filters.js: move the selection off a room the capacity filter hides
+
   // Keyboard access for rows (map rooms already have tabindex/role).
   for (const el of document.querySelectorAll('[data-room]')) {
     if (!el.hasAttribute('tabindex')) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); }

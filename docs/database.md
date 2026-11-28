@@ -14,7 +14,7 @@ Files:
 - `backend/supabase/migrations/20261128000200_board_format.sql` — the hardware team's message format (`ingest_board`)
 - `backend/supabase/migrations/20261128000400_nfc_attendance.sql` — NFC card mappings and attendance events
 - `backend/supabase/seed.sql` — demo data (rooms from the design, boards, demo users, bookings around "now")
-- `backend/tests/db.test.mjs` — tests
+- `backend/tests/*.test.mjs` — tests (`cd backend && npm test`)
 
 ```
 board / simulator ──HTTPS POST /rest/v1/rpc/ingest_board──▶ Supabase ◀── web app (REST: views + rpc)
@@ -82,7 +82,7 @@ Content-Type: application/json
 | Warning | Once at `release_after_min - warn_before_min` (35 min); `bookings.warned_at`. |
 | People, no booking | Status `occupied`, but the room can still be booked. |
 | Sensor noise | Empty only after `people_count = 0` for `empty_debounce_sec` = 60 s. |
-| Board offline | No message for `device_offline_sec` = 120 s → `offline`; bookings are never released without fresh data. |
+| Board offline | No message for `device_offline_sec` = 15 s (the board sends every ~5 s) → `offline`; bookings are never released without fresh data. |
 | Board messages | On every change and at least every 30 s (heartbeat). Raw events kept 7 days. |
 | More people than seats | Stored as is; `is_full` in the status view → "Book this room" blocked. |
 | Login | None for now; demo users, the UI passes `user_id`. |
@@ -110,7 +110,7 @@ Content-Type: application/json
 
 View `v_room_status`, one row per room, in this order:
 
-1. `offline` — no board message for 120 s (or never).
+1. `offline` — no board message for 15 s (or never).
 2. `occupied` — people in the room (with or without a booking).
 3. `ghost` — a booking is running and the room is empty; `releases_in_sec` = seconds left.
 4. `reserved` — next booking starts within 30 min.
@@ -198,7 +198,6 @@ add `?user=2` to a page address once; that browser tab then acts as user 2.
 
 ## Open points
 
-- `docs/booking-rules.md` still says the minimum gap is 45 min; the database uses 30 (`settings.min_gap_min`).
 - The web app (`app/js/api.js`) still reads stubs / `GET /ui/{page}`; it needs to be switched to these Supabase calls.
 
 ## Availability alerts

@@ -126,8 +126,6 @@ Enforced by the database (`check_booking` trigger and RPC functions); numbers li
 
 - No authentication; alert emails not sent; PSOC port unfinished; no UI for NFC attendance.
 - Times are correct only in a browser set to Austrian time.
-- Outdated docs: `docs/booking-rules.md` says a 45-min gap (database: 30); `docs/database.md` mentions a missing
-  `db.test.mjs` and a 120 s offline timeout (now 15 s).
 
 ## Troubleshooting
 
