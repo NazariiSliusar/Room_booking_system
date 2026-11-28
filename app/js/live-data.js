@@ -4,6 +4,7 @@
 (function () {
   const TZ = 'Europe/Vienna';
   const LABEL = { free: 'Free', reserved: 'Reserved', occupied: 'Occupied', ghost: 'Ghost', offline: 'Offline' };
+  const NOISE_LABEL = { too_loud: 'Too loud', noisy: 'Noisy', quiet: 'Quiet', empty: 'Silent, nobody here' };
   const cfg = () => window.APP_CONFIG;
 
   const time = d => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(d));
@@ -40,7 +41,7 @@
       rest('buildings?select=id,name&order=id'),
       rest('floors?select=id,building_id,number,name,is_default&order=sort_order'),
       rest('rooms?select=id,floor_id,name,type,capacity'),
-      rest('v_room_status?select=room_id,status,people_count,releases_in_sec,empty_for_sec'),
+      rest('v_room_status?select=room_id,status,people_count,releases_in_sec,empty_for_sec,noise_db,voice,noise_level'),
       rest(`bookings?select=id,room_id,user_id,title,start_at,end_at&status=eq.active&start_at=lt.${enc(to)}&end_at=gt.${enc(from)}&order=start_at`),
       rest('settings?select=key,value'),
     ]);
@@ -72,7 +73,10 @@
       releasesAt: st.releases_in_sec != null ? now + st.releases_in_sec * 1000 : undefined,
       releaseTotalSec: st.releases_in_sec != null ? st.releases_in_sec + (st.empty_for_sec || 0) : undefined,
       emptyMinutes: st.empty_for_sec != null ? Math.floor(st.empty_for_sec / 60) : undefined,
-      booking, summary: `${id}, ${statusLabel}, ${people} people. ${booking}`,
+      // sound, classified on the board: too_loud | noisy | quiet | empty (null: no microphone data)
+      noiseLevel: st.noise_level || undefined, noiseDb: st.noise_db ?? undefined, voice: !!st.voice,
+      noiseLabel: st.noise_level ? NOISE_LABEL[st.noise_level] || st.noise_level : undefined,
+      booking, summary: `${id}, ${statusLabel}, ${people} people${st.noise_level ? `, ${NOISE_LABEL[st.noise_level] || st.noise_level}` : ''}. ${booking}`,
       // startMin / endMin: minutes from the start of the shown day (timeline positions)
       bookings: mine.map(b => ({
         title: b.title || 'Booked', people: b === current ? people : undefined, current: b === current,
@@ -157,7 +161,7 @@
     const now = Date.now();
     const [mine, status, lockRow] = await Promise.all([
       rest(`bookings?select=id,room_id,title,start_at,end_at,status,ended_at&user_id=eq.${enc(user)}&order=start_at`),
-      rest('v_room_status?select=room_id,status,people_count,releases_in_sec,empty_for_sec'),
+      rest('v_room_status?select=room_id,status,people_count,releases_in_sec,empty_for_sec,noise_db,voice,noise_level'),
       rest('settings?select=value&key=eq.edit_lock_min'),
     ]);
     const lockMin = lockRow[0] ? lockRow[0].value : 60;
