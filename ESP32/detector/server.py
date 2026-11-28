@@ -27,8 +27,28 @@ def make_server(port, count_people):
 
 
 if __name__ == "__main__":
-    from counter import count_people
+    import counter
 
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    print(f"detector on :{port}/count")
-    make_server(port, count_people).serve_forever()
+    show = "--show" in sys.argv  # test only: a window with what the camera sees and who was detected
+    args = [a for a in sys.argv[1:] if a != "--show"]
+    port = int(args[0]) if args else 8000
+    httpd = make_server(port, counter.count_people)
+    print(f"detector on :{port}/count" + (" (preview window, Q closes it)" if show else ""))
+    if not show:
+        httpd.serve_forever()
+    else:
+        import threading
+        import cv2
+        import numpy as np
+
+        server = threading.Thread(target=httpd.serve_forever, daemon=True)
+        server.start()
+        waiting = np.zeros((240, 320, 3), np.uint8)
+        cv2.putText(waiting, "waiting for frames...", (40, 125), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
+        cv2.namedWindow("detector", cv2.WINDOW_NORMAL)
+        cv2.setWindowProperty("detector", cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+        while cv2.waitKey(50) & 0xFF != ord("q"):
+            cv2.imshow("detector", waiting if counter.last_view is None else counter.last_view)
+        cv2.destroyAllWindows()
+        print("preview closed, detector keeps running")
+        server.join()

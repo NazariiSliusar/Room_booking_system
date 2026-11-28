@@ -12,6 +12,12 @@ def instance(h, w, y0, y1, x0, x1):
 
 
 class CounterTest(unittest.TestCase):
+    def test_count_is_average_of_last_frames_rounded_up(self):
+        counter._recent.clear()
+        self.assertEqual([counter.smooth(n) for n in (3, 4, 3, 3, 3)], [3, 4, 4, 4, 4])  # 3.2 -> 4
+        self.assertEqual([counter.smooth(n) for n in (3, 3)], [4, 3])  # the 4 leaves the 5-frame window
+        counter._recent.clear()
+
     def test_colleague_counter_counts_blobs_and_skips_noise(self):
         mask = np.zeros((40, 60), np.uint8)
         mask[5:20, 5:20] = 255

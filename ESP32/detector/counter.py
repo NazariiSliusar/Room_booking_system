@@ -1,4 +1,6 @@
 import ctypes
+import math
+from collections import deque
 from pathlib import Path
 
 import cv2
@@ -7,6 +9,9 @@ import numpy as np
 HERE = Path(__file__).parent
 MASK_THRESHOLD = 128
 MIN_BLOB_AREA = 40
+MIN_CONFIDENCE = 0.4  # YOLO's default 0.25 counts legs and edges as extra people; 0.59 missed half-hidden people
+SMOOTH_FRAMES = 5  # the count jumps from frame to frame: report the average of the last frames, rounded up
+_recent = deque(maxlen=SMOOTH_FRAMES)
 
 
 class Cfg(ctypes.Structure):
@@ -26,6 +31,7 @@ _lib = ctypes.CDLL(str(HERE / "vendor" / "person_counter.dll"))
 _lib.cp_count_people.argtypes = [ctypes.POINTER(ctypes.c_uint8), ctypes.c_uint16, ctypes.c_uint16,
                                  ctypes.POINTER(Cfg), ctypes.POINTER(Ws), ctypes.POINTER(Result)]
 _model = None
+last_view = None  # last frame with detections drawn, for `server.py --show` (test only, stays on this PC)
 
 
 def count_mask(mask: np.ndarray) -> int:
@@ -75,7 +81,16 @@ def count_people(jpeg: bytes) -> int:
     frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
     if frame is None:
         raise ValueError("bad JPEG")
-    r = _model(frame, classes=[0], verbose=False)[0]
-    if r.masks is None:
-        return 0
-    return count_mask(mask_from_instances(r.masks.data.cpu().numpy()))
+    global last_view
+    r = _model(frame, classes=[0], conf=MIN_CONFIDENCE, verbose=False)[0]
+    now = 0 if r.masks is None else count_mask(mask_from_instances(r.masks.data.cpu().numpy()))
+    people = smooth(now)
+    view = r.plot()
+    cv2.putText(view, f"people: {people} (this frame {now})", (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+    last_view = view
+    return people
+
+
+def smooth(now: int) -> int:
+    _recent.append(now)
+    return math.ceil(sum(_recent) / len(_recent))
