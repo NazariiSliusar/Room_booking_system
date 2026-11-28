@@ -1,0 +1,3 @@
+firmware/esp32_people_count/config.h
+detector/*.pt
+detector/vendor/*.dll
