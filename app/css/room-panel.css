@@ -24,8 +24,6 @@ g.room.is-selected > rect { stroke: #0B3A7A !important; stroke-width: 5; }
 .noise-bars i.on { background: var(--noise); }
 .noise-card[data-scale="5"] .noise-bars i.on { animation: noise-pulse 1.2s ease-in-out infinite; }
 @keyframes noise-pulse { 50% { transform: scaleY(.85); } }
-.noise-voice { display: none; color: var(--noise); background: color-mix(in srgb, var(--noise) 12%, white); }
-.noise-card.talking .noise-voice { display: inline-flex; }
 .cam-state { background: #EEF1F5; color: #5B6575; }
 .cam-state .cam-dot { width: 8px; height: 8px; border-radius: 50%; background: #8A94A3; }
 .cam-state.active { background: color-mix(in srgb, #2E9E5B 12%, white); color: #1E7A45; }

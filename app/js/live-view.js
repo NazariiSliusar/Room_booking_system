@@ -254,9 +254,8 @@
     panel.style.setProperty('--noise', color);
     panel.style.backgroundColor = `color-mix(in srgb, ${color} 6%, white)`;
     panel.dataset.scale = String(scale);
-    panel.classList.toggle('talking', !!sel.voice);
     panel.querySelectorAll('.noise-bars i').forEach((bar, i) => bar.classList.toggle('on', i < scale));
-    panel.setAttribute('aria-label', `Noise ${scale} of 5, ${sel.noiseLabel || ''}${sel.voice ? ', people talking' : ''}`);
+    panel.setAttribute('aria-label', `Noise ${scale} of 5, ${sel.noiseLabel || ''}`);
   }
 
   function paintCamera(data) {
