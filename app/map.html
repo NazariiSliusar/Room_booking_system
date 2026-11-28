@@ -6,40 +6,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            primary: '#0B3A7A',
-            'primary-dark': '#082A59',
-            'primary-tint': '#E6EEF9',
-            bg: '#F5F7FA',
-            surface: '#FFFFFF',
-            border: '#D9DFE7',
-            text: '#1B2430',
-            'text-secondary': '#5B6675',
-            status: {
-              free: '#1E9E5A',
-              reserved: '#6B4FBB',
-              occupied: '#D64545',
-              ghost: '#E0A100',
-            }
-          },
-          spacing: {
-            '1': '4px', '2': '8px', '3': '12px', '4': '16px', '6': '24px', '8': '32px', '12': '48px',
-          },
-          borderRadius: {
-            'sm': '6px', DEFAULT: '8px', 'md': '8px', 'lg': '12px',
-          }
-        }
-      }
-    }
-  </script>
+  <script src="js/tailwind-config.js"></script>
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/room-panel.css">
+  <link rel="stylesheet" href="css/lost-items.css">
 </head>
 <body data-page="map">
   <div class="min-h-screen bg-bg flex overflow-hidden">

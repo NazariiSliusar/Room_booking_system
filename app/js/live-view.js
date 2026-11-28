@@ -237,30 +237,9 @@
   }
   setInterval(tick, 1000);
 
-  // ---------------------------------------------------------------- 4. noise meter (1-5) in the room panel
+  // ---------------------------------------------------------------- 4. noise meter (1-5) in the room panel (styles: css/room-panel.css)
   // colour per step: 1 silent .. 5 too loud
   const NOISE_COLOR = { 1: '#2E9E5B', 2: '#7CB342', 3: '#E0A800', 4: '#F07B2B', 5: '#E04848' };
-  const noiseCss = document.createElement('style');
-  noiseCss.textContent = `
-    .noise-card { --noise: #8A94A3; border-left: 4px solid var(--noise); transition: border-color .4s, background-color .4s; }
-    .noise-card .noise-label { color: var(--noise); transition: color .4s; }
-    .noise-bars { display: flex; align-items: flex-end; gap: 4px; height: 30px; }
-    .noise-bars i { display: block; width: 8px; border-radius: 3px; background: #E3E8EF; transition: background-color .4s, transform .4s; }
-    .noise-bars i:nth-child(1) { height: 8px; } .noise-bars i:nth-child(2) { height: 13px; }
-    .noise-bars i:nth-child(3) { height: 18px; } .noise-bars i:nth-child(4) { height: 24px; }
-    .noise-bars i:nth-child(5) { height: 30px; }
-    .noise-bars i.on { background: var(--noise); }
-    .noise-card[data-scale="5"] .noise-bars i.on { animation: noise-pulse 1.2s ease-in-out infinite; }
-    @keyframes noise-pulse { 50% { transform: scaleY(.85); } }
-    .noise-voice { display: none; color: var(--noise); background: color-mix(in srgb, var(--noise) 12%, white); }
-    .noise-card.talking .noise-voice { display: inline-flex; }
-    .cam-state { background: #EEF1F5; color: #5B6575; }
-    .cam-state .cam-dot { width: 8px; height: 8px; border-radius: 50%; background: #8A94A3; }
-    .cam-state.active { background: color-mix(in srgb, #2E9E5B 12%, white); color: #1E7A45; }
-    .cam-state.active .cam-dot { background: #2E9E5B; box-shadow: 0 0 0 0 rgba(46,158,91,.5); animation: cam-live 1.8s ease-out infinite; }
-    @keyframes cam-live { 70% { box-shadow: 0 0 0 7px rgba(46,158,91,0); } 100% { box-shadow: 0 0 0 0 rgba(46,158,91,0); } }
-    @media (prefers-reduced-motion: reduce) { .noise-card *, .noise-card, .cam-dot { transition: none !important; animation: none !important; } }`;
-  document.head.append(noiseCss);
 
   function paintNoise(data) {
     const panel = document.getElementById('panel-noise');
