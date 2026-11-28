@@ -176,19 +176,21 @@ supabase db push --workdir backend   # migrations only; run seed.sql in the SQL 
 
 ## Join requests
 
-Migration `20261128000500_join_requests.sql`. A student asks to join a running booking that has free seats;
+Migration `20261128000700_join_requests.sql`. A student asks to join a running booking that has free seats;
 the request shows up on the room screen (`app/room-screen.html?room=Z.3.03`) with Accept / Decline.
 
 | Piece | What |
 |---|---|
 | `bookings.open_to_join` | Chosen on the booking form: `false` = "Only us" (default), `true` = "Others can ask to join". |
 | `join_requests` | Room, booking, user, message (1–200 chars), status `pending` → `accepted` / `declined` / `expired` / `cancelled`. |
-| `v_join_rooms` | Per room: running booking, `open_to_join`, `free_seats` = capacity − people now (null when the board is offline), `pending_count`. |
+| `v_join_rooms` | Per room: running booking, `open_to_join`, `free_seats` = capacity − people now − students accepted in the last 15 min (on their way; null when the board is offline), `pending_count`. |
 | `v_join_requests` | Requests with the requester's name; `pending` turns `expired` after `settings.join_request_expire_min` (15) or when the booking ends. |
 | `POST /rest/v1/rpc/set_booking_open` `{booking_id, user_id, open}` | Booker opens/closes an own active booking. |
 | `POST /rest/v1/rpc/request_join` `{room_id, user_id, message}` | One pending request per user; rejects private, own, full or unbooked rooms. |
-| `POST /rest/v1/rpc/answer_join_request` `{request_id, accept}` | Room screen. No login yet: whoever has the screen open answers. |
+| `POST /rest/v1/rpc/answer_join_request` `{request_id, accept}` | Room screen. Accept checks the seats again (`The room is full`). No login yet: whoever has the screen open answers. |
 | `POST /rest/v1/rpc/cancel_join_request` `{request_id, user_id}` | Requester withdraws a pending request. |
+
+Tests: `backend/tests/join_requests.test.mjs` (`npm install @electric-sql/pglite`, then `node --test tests/join_requests.test.mjs` in `backend`).
 
 The room screen asks every 3 s; the requester's room panel every 5 s (`refreshMs`). Testing as another demo user:
 add `?user=2` to a page address once; that browser tab then acts as user 2.

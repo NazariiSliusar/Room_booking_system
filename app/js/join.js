@@ -1,4 +1,4 @@
-/* Join requests (database: backend/supabase/migrations/20261128000500_join_requests.sql).
+/* Join requests (database: backend/supabase/migrations/20261128000700_join_requests.sql). Needs js/live-data.js.
    - window.Join: calls to the database, used by booking.js, the room panel below and room-screen.js.
    - Room panel (Timeline, Map, List): "Request to join" card for the selected room, and the answer to your request.
    Testing with two students: add ?user=2 to the address once; that tab then acts as demo user 2. */
@@ -16,19 +16,7 @@
     }
   } catch { /* storage blocked: keep config.js user */ }
 
-  async function rest(path, body) {
-    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${path}`, {
-      method: body ? 'POST' : 'GET',
-      headers: { apikey: cfg.supabaseAnonKey, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!res.ok) {
-      let message = `HTTP ${res.status}`;
-      try { message = (await res.json()).message || message; } catch { /* not JSON */ }
-      throw new Error(message); // database messages, e.g. "This booking is private"
-    }
-    return res.status === 204 ? null : res.json();
-  }
+  const rest = (path, body) => window.LiveData.rest(path, body);   // one Supabase helper for the whole app (js/live-data.js)
   const enc = encodeURIComponent;
 
   const Join = (window.Join = {

@@ -49,12 +49,21 @@ from join_requests j
 join users u on u.id = j.user_id
 join bookings b on b.id = j.booking_id;
 
+-- Students accepted for a booking in the last join_request_expire_min minutes: on their way, the board does not count them yet.
+create or replace function join_on_way(booking_id bigint) returns integer
+language sql stable as $$
+  select count(*)::integer from join_requests j
+  where j.booking_id = join_on_way.booking_id and j.status = 'accepted'
+    and j.answered_at > now() - make_interval(mins => setting('join_request_expire_min'));
+$$;
+
 -- One row per room: the running booking, whether it is open to join, and the free seats.
--- free_seats is null when the board is offline (seats unknown).
+-- free_seats = capacity - people now - accepted on their way; null when the board is offline (seats unknown).
 create or replace view v_join_rooms with (security_invoker = true) as
 select s.room_id, s.capacity, s.people_count, s.status,
        s.status = 'offline' as seats_unknown,
-       case when s.status = 'offline' then null else greatest(s.capacity - s.people_count, 0) end as free_seats,
+       case when s.status = 'offline' then null
+            else greatest(s.capacity - s.people_count - coalesce(join_on_way(b.id), 0), 0) end as free_seats,
        b.id as booking_id, b.title as booking_title, b.user_id as booking_user_id, b.end_at as booking_end,
        coalesce(b.open_to_join, false) as open_to_join,
        (select count(*) from v_join_requests j where j.room_id = s.room_id and j.status = 'pending')::integer as pending_count
@@ -104,7 +113,7 @@ begin
     raise exception 'This is your own booking';
   end if;
   select * into st from v_room_status s where s.room_id = request_join.room_id;
-  if st.status <> 'offline' and st.people_count >= st.capacity then
+  if st.status <> 'offline' and st.people_count + join_on_way(b.id) >= st.capacity then
     raise exception 'The room is full';
   end if;
   perform 1 from users where id = request_join.user_id for update;   -- one pending request per user, no race
@@ -119,13 +128,24 @@ begin
 end $$;
 
 -- Room screen: Accept (true) or Decline (false). No login yet: whoever has the room screen open answers.
+-- Accept checks the seats again: people the board counts now + students accepted in the last
+-- join_request_expire_min minutes (on their way, not counted by the board yet) must stay below the capacity.
 create or replace function answer_join_request(request_id bigint, accept boolean)
 returns join_requests
 language plpgsql security definer set search_path = public as $$
 declare
   r join_requests;
+  st v_room_status;
 begin
   perform expire_join_requests();
+  select * into r from join_requests where id = answer_join_request.request_id;
+  if found and r.status = 'pending' and answer_join_request.accept then
+    perform 1 from bookings where id = r.booking_id for update;   -- two screens accepting at once cannot both take the last seat
+    select * into st from v_room_status s where s.room_id = r.room_id;
+    if st.status <> 'offline' and st.people_count + join_on_way(r.booking_id) >= st.capacity then
+      raise exception 'The room is full';
+    end if;
+  end if;
   update join_requests set status = case when answer_join_request.accept then 'accepted' else 'declined' end, answered_at = now()
   where id = answer_join_request.request_id and status = 'pending'
   returning * into r;
@@ -162,6 +182,8 @@ end $$;
 grant select on join_requests, v_join_requests, v_join_rooms to anon, authenticated;
 
 revoke execute on function expire_join_requests() from public;
+revoke execute on function join_on_way(bigint) from public;
+grant execute on function join_on_way(bigint) to anon, authenticated;   -- used by v_join_rooms
 revoke execute on function set_booking_open(bigint, bigint, boolean) from public;
 revoke execute on function request_join(text, bigint, text) from public;
 revoke execute on function answer_join_request(bigint, boolean) from public;
