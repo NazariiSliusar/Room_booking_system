@@ -147,7 +147,18 @@
     const visible = day.nowMin != null && day.nowMin >= DAY_START && day.nowMin <= DAY_END;
     line.style.display = visible ? '' : 'none';
     if (visible) line.style.left = pos(day.nowMin);
+    clipNowLine();
   }
+  // The line sits above the sticky room-name column (its label must stay above the hour header),
+  // so hide it while the timeline is scrolled past it, instead of drawing it over the room names.
+  function clipNowLine() {
+    const label = document.querySelector('[data-field="now.time"]');
+    const line = label && label.parentElement && label.parentElement.parentElement;
+    const sc = document.getElementById('tl-scroll');
+    if (line && sc) line.style.visibility = parseFloat(line.style.left) < sc.scrollLeft + 256 ? 'hidden' : '';
+  }
+  const scrollBox = document.getElementById('tl-scroll');
+  if (scrollBox) scrollBox.addEventListener('scroll', clipNowLine, { passive: true });
 
   // Timeline rows: one per room of the chosen floor, made from the first designed row.
   // Rebuilt only when the list of rooms changes, so the 5-second refresh does not redraw them.
