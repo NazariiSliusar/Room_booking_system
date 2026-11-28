@@ -84,9 +84,18 @@
     dateInput.min = todayIso();                            // bookings can't start in the past
     dateInput.value = window.App.state.date || todayIso();
     const box = $('booking-date-box');
-    if (box) box.addEventListener('click', e => {
-      if (e.target !== dateInput && dateInput.showPicker) { e.preventDefault(); try { dateInput.showPicker(); } catch (_) {} }
-    });
+    // Open the browser's calendar on any click on the box (and Enter / Space on the focused field).
+    const openPicker = e => {
+      e.preventDefault();
+      if (dateInput.showPicker) {
+        try { dateInput.showPicker(); return; } catch (_) { /* not allowed here: fall through */ }
+      }
+      dateInput.style.pointerEvents = 'auto';              // very old browsers: let the field take the click
+      dateInput.focus();
+      dateInput.click();
+    };
+    if (box) box.addEventListener('click', openPicker);
+    dateInput.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openPicker(e); });
     dateInput.addEventListener('change', () => {
       const d = dateInput.value;
       if (!d || d < todayIso()) { dateInput.value = window.App.state.date || todayIso(); return; }
