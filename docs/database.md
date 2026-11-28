@@ -221,5 +221,8 @@ Email (migration `20261128001100_alert_email.sql`): "Notify me" first asks "Wher
 `availability_watches.email` (`watch_slot(..., email)`, checked format) and shown in My bookings. Emails are not sent yet; a sender
 (e.g. a Supabase Edge Function) can read `notifications` joined with `availability_watches.email` later.
 
+Lead time (migration `20261128001200_alerts_lead_time.sql`): alerts follow `settings.min_lead_min` (30). No watch and no
+notification for a time that starts sooner than that; such waiting watches show as `expired`.
+
 UI: `app/js/alerts.js` (notification cards on every page, count on "My bookings", the alerts list), `app/js/booking.js` (taken-time check and the button).
 Tests: `backend/tests/availability_alerts.test.mjs` (same way as the join request tests).

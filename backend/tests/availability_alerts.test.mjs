@@ -44,7 +44,7 @@ test('only a taken time can be watched', async () => {
   b1 = await book(1, 'R1', 120, 180);                                       // R1 tomorrow +2h..+3h
   await rejects(`select watch_slot('R1', 2, ${T(300)}, ${T(360)})`, [], /free now/);
   await rejects(`select watch_slot('QUIET', 2, ${T(300)}, ${T(360)})`, [], /cannot be booked/);
-  await rejects(`select watch_slot('R1', 2, now() - interval '1 hour', now() + interval '1 hour')`, [], /already started/);
+  await rejects(`select watch_slot('R1', 2, now() - interval '1 hour', now() + interval '1 hour')`, [], /already started|can no longer be booked/);
   await rejects(`select watch_slot('R1', 2, ${T(180)}, ${T(120)})`, [], /End must be after start/);
 });
 
@@ -155,4 +155,13 @@ test('the alert keeps the email address the student gave (migration 001100)', as
   assert.equal((await anon('select email from v_watches where id = $1', [w.id]))[0].email, 'new@edu.aau.at');
   await cancel(b.id, 4);
   assert.equal((await notes(3)).filter(n => n.watch_id === w.id).length, 1);
+});
+
+test('alerts follow the 30-minute lead rule (migration 001200)', async () => {
+  const lead = (await q(`select value from settings where key = 'min_lead_min'`))[0]?.value;
+  if (!lead) return;                                                        // lead rule not in this database
+  const soon = `date_bin('15 minutes', now(), 'epoch') + interval '15 min'`;   // starts in under 30 min
+  await rejects(`select watch_slot('R1', 2, ${soon}, ${soon} + interval '1 hour')`, [], /can no longer be booked/);
+  const ok = (await q(`select slot_bookable('R1', ${soon}, ${soon} + interval '1 hour') as ok`))[0].ok;
+  assert.equal(ok, false);                                                  // never notify for such a time
 });
