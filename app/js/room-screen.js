@@ -109,6 +109,7 @@
     setChip('rs-people', 'lucide:users', `${room.seats_unknown ? '?' : room.people_count} / ${room.capacity} people`);
     setChip('rs-seats', 'lucide:armchair', room.seats_unknown ? 'Seats unknown (sensor offline)' : `${room.free_seats} ${room.free_seats === 1 ? 'seat' : 'seats'} free`);
     setChip('rs-mode', room.open_to_join ? 'lucide:user-plus' : 'lucide:lock', room.open_to_join ? 'Open to join requests' : 'Private booking');
+    $('rs-mode').style.display = room.booking_id ? '' : 'none';   // no booking running: nothing is private or open
 
     const visible = pending.filter(r => !busy.has(r.id));
     const key = JSON.stringify([room.booking_id, room.open_to_join, visible.map(r => r.id)]);

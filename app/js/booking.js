@@ -37,7 +37,8 @@
     setField('summary.time', `${start.value}–${end.value}`);
     setField('summary.durationMinutes', e - s);
     setField('validation.minutes', e - s);
-    setField('summary.changeDeadline', hhmm(Math.max(s - 60, 0)));
+    const lock = (window.App.data && window.App.data.day && window.App.data.day.lockMin) || 60;
+    setField('summary.changeDeadline', s - lock >= 0 ? hhmm(s - lock) : `${hhmm(s - lock + 1440)} the day before`);
   }
   // Start choices for the chosen day: from now (today) or from 07:00 (another day), on the 15-min grid.
   // Bookings must be made at least `leadMin` (settings.min_lead_min, 30) minutes before they start.
@@ -135,13 +136,15 @@
   const alertId = Number(window.App.state.alert) || null;   // opened from an availability alert
   const watched = new Set();
   let lostRace = false;
+  let bookedSel = null;                                     // the slot this page just booked: it is yours, not "taken"
   const selection = () => `${window.App.state.date || todayIso()} ${start.value}-${end.value}`;
 
   function slotProblem(data) {
     const bookings = (data && data.timeline && data.timeline.bookings) || [];
     const gap = (data && data.day && data.day.minGapMin) || 30;
     const s = toMin(start.value), e = toMin(end.value);
-    if (bookings.some(b => b.startMin < e && b.endMin > s)) return 'booked';
+    const overlap = bookings.filter(b => b.startMin < e && b.endMin > s);
+    if (overlap.length) return overlap.every(b => b.mine) ? 'mine' : 'booked';
     if (bookings.some(b => (s - b.endMin > 0 && s - b.endMin < gap) || (b.startMin - e > 0 && b.startMin - e < gap))) return 'gap';
     return null;
   }
@@ -164,8 +167,14 @@
   }
   function checkSlot() {
     if (!slotCheck || !taken || isEdit || window.APP_CONFIG.useStubs || !window.App.data || !start.value || !end.value) return;
-    const problem = slotProblem(window.App.data);
     const minutes = toMin(end.value) - toMin(start.value);
+    if (bookedSel && bookedSel === selection()) {         // our own new booking is now on the timeline: not a conflict
+      setCheck(true, `Booked for you: ${minutes} min`);
+      confirmBtn.disabled = true;
+      taken.style.display = 'none';
+      return;
+    }
+    const problem = slotProblem(window.App.data);
     if (!problem) {
       setCheck(true, `Slot is valid: ${minutes} min, no short gaps`);
       confirmBtn.disabled = false;
@@ -174,6 +183,14 @@
       return;
     }
     const gapMin = (window.App.data.day && window.App.data.day.minGapMin) || 30;
+    if (problem === 'mine') {                              // your own booking: nothing to wait for, no alert offered
+      setCheck(false, 'Not available: this is already your booking');
+      confirmBtn.disabled = true;
+      showTaken('taken', 'You already booked this time', 'Change or cancel it in My bookings, or choose another time.');
+      notifyBtn.style.display = 'none';
+      notifyDone.style.display = 'none';
+      return;
+    }
     setCheck(false, problem === 'booked' ? 'Not available: already booked' : `Not available: leaves a gap under ${gapMin} min`);
     confirmBtn.disabled = true;
     const raced = alertId || lostRace;
@@ -298,6 +315,7 @@
         undo.style.display = 'none';                       // nothing to undo for a change; edit again instead
       } else {
         saved = await window.Api.createBooking(booking);
+        bookedSel = selection();
         // "Who can join?": the booking is private by default; open it only when the booker chose so (js/join.js).
         const openChoice = document.querySelector('input[name="join-choice"][value="open"]');
         if (window.Join && openChoice && openChoice.checked) {
@@ -309,7 +327,11 @@
       }
     } catch (err) {
       console.error('Booking failed:', err);
-      if (!editId && /already booked|gap shorter/i.test(err.message)) {   // someone was faster: say so, offer the alert
+      const gapMin = (window.App.data && window.App.data.day && window.App.data.day.minGapMin) || 30;
+      if (/gap shorter/i.test(err.message)) {               // too close to another booking: not a race, say the rule
+        showToast(false, `Booking not saved: it would leave less than ${gapMin} min to another booking in ${booking.room}. Choose another time.`);
+        await window.App.load();
+      } else if (!editId && /already booked/i.test(err.message)) {   // someone was faster: say so, offer the alert
         lostRace = true;
         showToast(false, `Booking not saved: someone else booked ${booking.room} at this time just before you.`);
         undo.style.display = 'none';
@@ -329,7 +351,9 @@
     try {
       await window.Api.cancelBooking(saved);
       saved = null;
+      bookedSel = null;
       toast.style.display = 'none';
+      await window.App.load();
     } catch (err) {
       console.error('Undo failed:', err);
       showToast(false, `Booking was not cancelled: ${err.message}. Cancel it in My bookings.`);

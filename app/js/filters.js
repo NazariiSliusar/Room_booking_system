@@ -106,6 +106,13 @@
       if (el instanceof SVGElement) { el.style.opacity = hide ? '0.2' : ''; el.setAttribute('aria-hidden', String(hide)); }
       else el.style.display = hide ? 'none' : ''; // inline style: the hidden attribute loses to Tailwind's .flex
       if (!hide) shown++;
+      el.dataset.capacityHidden = hide ? '1' : '';
+    }
+    // the selected room no longer matches the filter: select the first room that does
+    const selected = App.state.room && rooms.find(el => (App.get(data, el.dataset.room) || {}).id === App.state.room);
+    if (selected && selected.dataset.capacityHidden && App.select) {
+      const first = rooms.find(el => !el.dataset.capacityHidden);
+      if (first) App.select(first);
     }
 
     let empty = $('filter-empty');

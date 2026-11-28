@@ -67,7 +67,9 @@
     const current = mine.find(b => new Date(b.start_at) <= now && new Date(b.end_at) > now);
     const next = mine.find(b => new Date(b.start_at) > now);
     const statusLabel = LABEL[st.status] || st.status;
-    const people = st.people_count ?? 0;
+    // offline board: its last people count, noise and camera state are old, so they are not shown and do not block booking
+    const offline = st.status === 'offline';
+    const people = offline ? '?' : st.people_count ?? 0;
     const booking = current ? `${current.title || 'Booked'}, until ${time(current.end_at)}`
       : next ? `${span(next)}, ${next.title || 'Booked'}` : 'Free all day';
     return {
@@ -80,14 +82,15 @@
       releaseTotalSec: st.releases_in_sec != null ? st.releases_in_sec + (st.empty_for_sec || 0) : undefined,
       emptyMinutes: st.empty_for_sec != null ? Math.floor(st.empty_for_sec / 60) : undefined,
       // sound, classified on the board: too_loud | noisy | quiet | empty (null: no microphone data)
-      noiseLevel: st.noise_level || undefined, noiseDb: st.noise_db ?? undefined, voice: !!st.voice,
-      noiseScale: st.noise_scale ?? undefined, noiseLabel: noiseLabel(st.noise_scale, people),
-      camera: st.camera || undefined,
-      cameraLabel: st.camera === 'active' ? 'Camera active' : st.camera === 'asleep' ? 'Camera asleep · wakes on sound or card' : undefined,
-      booking, summary: `${id}, ${statusLabel}, ${people} people${st.noise_scale ? `, noise ${st.noise_scale}/5` : ''}. ${booking}`,
+      noiseLevel: offline ? undefined : st.noise_level || undefined, noiseDb: offline ? undefined : st.noise_db ?? undefined, voice: !offline && !!st.voice,
+      noiseScale: offline ? undefined : st.noise_scale ?? undefined, noiseLabel: noiseLabel(st.noise_scale, people),
+      camera: offline ? undefined : st.camera || undefined,
+      cameraLabel: offline ? undefined : st.camera === 'active' ? 'Camera active' : st.camera === 'asleep' ? 'Camera asleep · wakes on sound or card' : undefined,
+      booking, summary: `${id}, ${statusLabel}, ${people} people${!offline && st.noise_scale ? `, noise ${st.noise_scale}/5` : ''}. ${booking}`,
       // startMin / endMin: minutes from the start of the shown day (timeline positions)
       bookings: mine.map(b => ({
         title: b.title || 'Booked', people: b === current ? people : undefined, current: b === current,
+        mine: String(b.user_id) === String(cfg().demoUserId),   // the booking form tells "yours" apart from "taken"
         startMin: (new Date(b.start_at) - c.dayStart) / 60000, endMin: (new Date(b.end_at) - c.dayStart) / 60000,
       })),
     };

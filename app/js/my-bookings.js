@@ -55,6 +55,7 @@
       await action();
       say(true, done);
       await App.load();
+      if (window.Alerts && window.Alerts.refresh) window.Alerts.refresh();   // an alert on this time may fire now
     } catch (err) {
       say(false, `${err.message}.`);
       if (button) button.disabled = false;
@@ -192,15 +193,17 @@
     }
   }
 
+  let countBox = null;
   App.afterRender.push(data => {
     fillSection('mb-today', data.today || [], 'today', false, 'Nothing booked for today.');
     fillSection('mb-upcoming', data.upcoming || [], 'upcoming', true, 'No upcoming bookings.');
-    const count = document.querySelector('[data-field="upcomingCount"]');
+    // the first render replaces the "<span data-field> booking" line, so keep its box for the next renders
+    countBox = countBox || (document.querySelector('[data-field="upcomingCount"]') || {}).parentElement || null;
     const n = (data.upcoming || []).length;
-    if (count) count.parentElement.textContent = `${n} ${n === 1 ? 'booking' : 'bookings'}`;
+    if (countBox) countBox.textContent = `${n} ${n === 1 ? 'booking' : 'bookings'}`;
     fillHistory(data.history || []);
     const empty = $('mb-empty');
-    if (empty) empty.style.display = (data.today || []).length + (data.upcoming || []).length ? 'none' : '';
+    if (empty) empty.style.display = (data.today || []).length + (data.upcoming || []).length + (data.history || []).length ? 'none' : '';
     fillPanel(data);
   });
 })();
