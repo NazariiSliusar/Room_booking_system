@@ -3,7 +3,8 @@
 1. `detector/server.py`: HTTP POST /count, JPEG in, `{"people_count": N}` out. Test: `detector/test_server.py` with a fake counter.
 2. `detector/counter.py`: JPEG -> YOLOv8n-seg person masks (eroded, merged) -> colleague's `cp_count_people` (`detector/vendor/`, unchanged) -> int.
    Setup: `py -m pip install ultralytics`, then in `detector/vendor`:
-   `gcc -O2 -shared -static -o person_counter.dll person_counter.c` (gcc from CLion's `bin/mingw/bin`).
+   `gcc -O2 -shared -static -DCP_MAX_LABELS=8192 -o person_counter.dll person_counter.c` (gcc from CLion's `bin/mingw/bin`).
+   8192 labels: the default 256 is sized for the PSOC board's small masks and overflows on YOLO's 640x480 masks.
    Weights `yolov8n-seg.pt` download on first run. Checked: ultralytics `bus.jpg` -> 4 people.
 3. `sender/send_frames.py`: webcam -> 320x240 JPEG -> POST to ESP32 every second.
 4. `firmware/esp32_people_count/`: Arduino IDE sketch, receives /frame, forwards to detector, sends count to Supabase.

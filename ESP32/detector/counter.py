@@ -7,7 +7,6 @@ import numpy as np
 HERE = Path(__file__).parent
 MASK_THRESHOLD = 128
 MIN_BLOB_AREA = 40
-GAP = np.ones((5, 5), np.uint8)
 
 
 class Cfg(ctypes.Structure):
@@ -39,15 +38,33 @@ def count_mask(mask: np.ndarray) -> int:
                               ctypes.byref(Ws(labels, w * h)), ctypes.byref(out))
     if rc != 0:
         raise ValueError("person counter rejected the mask")
+    if out.saturated:
+        print("warning: person counter ran out of labels, count may be low; rebuild with a bigger -DCP_MAX_LABELS")
     return out.people
 
 
 def mask_from_instances(masks: np.ndarray, shape=None) -> np.ndarray:
-    # Each person is eroded before merging, so people standing close stay separate blobs.
-    mask = np.zeros(shape or masks.shape[1:], np.uint8)
-    for m in masks:
-        mask |= cv2.erode((m > 0.5).astype(np.uint8) * 255, GAP)
-    return mask
+    # Every pixel belongs to one person and a 1 px cut separates neighbours, so people who touch or overlap
+    # stay separate blobs. On overlap the smaller mask wins: it is usually the person in front.
+    owner = np.zeros(shape or masks.shape[1:], np.int32)
+    on = masks > 0.5
+    for label, i in enumerate(np.argsort(-on.sum(axis=(1, 2))), start=1):
+        owner[on[i]] = label
+    for label in range(1, len(masks) + 1):
+        # someone in front can split a person into pieces: keep the biggest piece so each person counts once
+        n, parts = cv2.connectedComponents((owner == label).astype(np.uint8), connectivity=4)
+        if n > 2:
+            biggest = np.bincount(parts.ravel())[1:].argmax() + 1
+            owner[(owner == label) & (parts != biggest)] = 0
+    left, right, up, down = owner[:, :-1], owner[:, 1:], owner[:-1, :], owner[1:, :]
+    h = (left != right) & (left > 0) & (right > 0)
+    v = (up != down) & (up > 0) & (down > 0)
+    cut = np.zeros(owner.shape, bool)
+    cut[:, :-1] |= h
+    cut[:, 1:] |= h
+    cut[:-1, :] |= v
+    cut[1:, :] |= v
+    return np.where((owner > 0) & ~cut, 255, 0).astype(np.uint8)
 
 
 def count_people(jpeg: bytes) -> int:
