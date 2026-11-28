@@ -194,6 +194,34 @@
     if (sc && !scrolled) { sc.scrollLeft = Math.max(0, ((day.nowMin != null ? day.nowMin : 8 * 60 + 400 / PX) - DAY_START) * PX - 400); scrolled = true; }
   }
 
+  // A mouse wheel only scrolls up/down: let mouse users drag the timeline sideways (touchpads already can).
+  const tlScroll = page === 'timeline' ? document.getElementById('tl-scroll') : null;
+  if (tlScroll) {
+    let drag = null;
+    tlScroll.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button === 0) drag = { x: e.clientX, y: e.clientY, left: tlScroll.scrollLeft, top: tlScroll.scrollTop, moved: false };
+    });
+    window.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return; // still a click on a room
+      drag.moved = true;
+      document.body.style.userSelect = 'none';
+      tlScroll.style.cursor = 'grabbing';
+      tlScroll.scrollLeft = drag.left - dx;
+      tlScroll.scrollTop = drag.top - dy;
+    });
+    window.addEventListener('pointerup', () => {
+      if (drag && drag.moved) {
+        document.body.style.userSelect = tlScroll.style.cursor = '';
+        const eat = ev => { ev.stopPropagation(); ev.preventDefault(); }; // the drag must not also select a room
+        window.addEventListener('click', eat, true);
+        setTimeout(() => window.removeEventListener('click', eat, true), 0);
+      }
+      drag = null;
+    });
+  }
+
   // booking page preview: same idea in % of 08:00–20:00, plus "Your booking" following the chosen time
   const pct = (m, from) => from == null ? `${(m - DAY_START) / (DAY_END - DAY_START) * 100}%` : `${(m - from) / (DAY_END - DAY_START) * 100}%`;
   function placeSelection() {
