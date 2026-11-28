@@ -39,56 +39,7 @@
       }
     }
   </script>
-  <style>
-    body { font-family: 'Inter', sans-serif; color: #1B2430; background-color: #F5F7FA; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    .hatch-pattern {
-      background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px);
-    }
-    /* One fixed scale for header and every row: 120px = 1 h, line every 30 min, darker line on the hour */
-    .tl-track { width: 1440px; flex-shrink: 0;
-      background-image: linear-gradient(to right, #C3CBD6 1px, transparent 1px), linear-gradient(to right, #E6EAF0 1px, transparent 1px);
-      background-size: 120px 100%, 60px 100%; }
-    .tl-label { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 6px; font-size: 12px; font-weight: 700; color: #5B6675; font-variant-numeric: tabular-nums; }
-    .tl-label.tl-half { font-weight: 500; color: #8A94A3; font-size: 11px; }
-    .tl-past { position: absolute; top: 0; bottom: 0; left: 0; width: 654px; background: rgba(91,102,117,.06); pointer-events: none; }
-    .tl-block { position: absolute; top: 4px; bottom: 4px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; overflow: hidden; white-space: nowrap; }
-    .tl-reserved { background: #EEEAF8; border: 1px solid #6B4FBB; color: #4E3893; }
-    .tl-occupied { background: #FBE9E9; border: 1px solid #D64545; color: #A82E2E; }
-    .tl-ghost { background: #FDF5DC; border: 1.5px dashed #E0A100; color: #8A6400; }
-    .tl-hatch { border-radius: 0; top: 0; bottom: 0; background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px); cursor: not-allowed; }
-    .tl-book { border: 1.5px dashed #0B3A7A; color: #0B3A7A; background: rgba(230,238,249,.6); opacity: 0; transition: opacity .15s; }
-    .group:hover .tl-book { opacity: 1; }
-    .hour-col { width: 120px; border-right: 1px solid #D9DFE7; position: relative; }
-    @view-transition { navigation: auto; }
-    aside { view-transition-name: main-nav; }
-    header { view-transition-name: top-bar; }
-    .main-workspace { view-transition-name: main-content; }
-    .quarter-line { position: absolute; top: 0; bottom: 0; width: 1px; background-color: #D9DFE7/30; opacity: 0.3; }
-    /* Floor plan (SVG) */
-    .building { fill: #F5F7FA; stroke: #1B2430; stroke-width: 6; }
-    .shelf { fill: #D9DFE7; pointer-events: none; }
-    .hall-label { font-size: 22px; font-weight: 600; fill: #5B6675; text-anchor: middle; }
-    .n-core { fill: url(#hatch-core); stroke: #D9DFE7; stroke-width: 2; }
-    .n-hall { fill: #FFFFFF; stroke: #D9DFE7; stroke-width: 2; }
-    .n-label { font-size: 18px; font-weight: 600; fill: #5B6675; text-anchor: middle; }
-    .n-label.n-small { font-size: 15px; }
-    .room { cursor: pointer; outline: none; }
-    .room rect:not(.sel-ring) { stroke-width: 3; transition: filter .15s; }
-    .room:hover rect:not(.sel-ring), .room:focus-visible rect:not(.sel-ring) { filter: brightness(.95); stroke-width: 5; }
-    .room:focus-visible .sel-ring, .room:focus-visible::after { stroke: #0B3A7A; }
-    .r-free     { fill: rgba(30,158,90,.14);  stroke: #1E9E5A; }
-    .r-reserved { fill: rgba(107,79,187,.14); stroke: #6B4FBB; }
-    .r-occupied { fill: rgba(214,69,69,.14);  stroke: #D64545; }
-    .r-ghost    { fill: rgba(224,161,0,.18);  stroke: #E0A100; stroke-dasharray: 9 6; }
-    .r-offline  { fill: url(#hatch-offline);  stroke: #8A94A3; stroke-dasharray: 4 4; }
-    .sel-ring { fill: none; stroke: #0B3A7A; stroke-width: 4; }
-    .r-label { font-size: 27px; font-weight: 700; fill: #1B2430; text-anchor: middle; }
-    .r-meta text { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; fill: currentColor; }
-    .s-free { color: #157A45; } .s-reserved { color: #553C9E; } .s-occupied { color: #B53535; } .s-ghost { color: #8A6400; } .s-offline { color: #5B6675; }
-    .legend-core { background: repeating-linear-gradient(45deg, #D9DFE7 0 2px, #F5F7FA 2px 6px); border: 1px solid #D9DFE7; }
-    .legend-offline { background: repeating-linear-gradient(-45deg, #B5BDC8 0 2px, #EEF1F5 2px 6px); border: 1px dashed #8A94A3; }
-  </style>
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-page="map">
   <div class="min-h-screen bg-bg flex overflow-hidden">

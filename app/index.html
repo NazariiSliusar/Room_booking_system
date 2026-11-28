@@ -39,31 +39,7 @@
       }
     }
   </script>
-  <style>
-    body { font-family: 'Inter', sans-serif; color: #1B2430; background-color: #F5F7FA; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    .hatch-pattern {
-      background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px);
-    }
-    /* One fixed scale for header and every row: 120px = 1 h, line every 30 min, darker line on the hour */
-    .tl-track { width: 1440px; flex-shrink: 0;
-      background-image: linear-gradient(to right, #C3CBD6 1px, transparent 1px), linear-gradient(to right, #E6EAF0 1px, transparent 1px);
-      background-size: 120px 100%, 60px 100%; }
-    .tl-label { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 6px; font-size: 12px; font-weight: 700; color: #5B6675; font-variant-numeric: tabular-nums; }
-    .tl-label.tl-half { font-weight: 500; color: #8A94A3; font-size: 11px; }
-    .tl-past { position: absolute; top: 0; bottom: 0; left: 0; width: 654px; background: rgba(91,102,117,.06); pointer-events: none; }
-    .tl-block { position: absolute; top: 4px; bottom: 4px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; overflow: hidden; white-space: nowrap; }
-    .tl-reserved { background: #EEEAF8; border: 1px solid #6B4FBB; color: #4E3893; }
-    .tl-occupied { background: #FBE9E9; border: 1px solid #D64545; color: #A82E2E; }
-    .tl-ghost { background: #FDF5DC; border: 1.5px dashed #E0A100; color: #8A6400; }
-    .tl-hatch { border-radius: 0; top: 0; bottom: 0; background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px); cursor: not-allowed; }
-    .hour-col { width: 120px; border-right: 1px solid #D9DFE7; position: relative; }
-    @view-transition { navigation: auto; }
-    aside { view-transition-name: main-nav; }
-    header { view-transition-name: top-bar; }
-    .main-workspace { view-transition-name: main-content; }
-    .quarter-line { position: absolute; top: 0; bottom: 0; width: 1px; background-color: #D9DFE7/30; opacity: 0.3; }
-  </style>
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-page="timeline">
   <div class="min-h-screen bg-bg flex overflow-hidden">
