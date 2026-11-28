@@ -1,0 +1,353 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Campus Room Assistant - Map</title>
+  <meta name="view-transition" content="same-origin">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            primary: '#0B3A7A',
+            'primary-dark': '#082A59',
+            'primary-tint': '#E6EEF9',
+            bg: '#F5F7FA',
+            surface: '#FFFFFF',
+            border: '#D9DFE7',
+            text: '#1B2430',
+            'text-secondary': '#5B6675',
+            status: {
+              free: '#1E9E5A',
+              reserved: '#6B4FBB',
+              occupied: '#D64545',
+              ghost: '#E0A100',
+            }
+          },
+          spacing: {
+            '1': '4px', '2': '8px', '3': '12px', '4': '16px', '6': '24px', '8': '32px', '12': '48px',
+          },
+          borderRadius: {
+            'sm': '6px', DEFAULT: '8px', 'md': '8px', 'lg': '12px',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; color: #1B2430; background-color: #F5F7FA; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hatch-pattern {
+      background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px);
+    }
+    /* One fixed scale for header and every row: 120px = 1 h, line every 30 min, darker line on the hour */
+    .tl-track { width: 1440px; flex-shrink: 0;
+      background-image: linear-gradient(to right, #C3CBD6 1px, transparent 1px), linear-gradient(to right, #E6EAF0 1px, transparent 1px);
+      background-size: 120px 100%, 60px 100%; }
+    .tl-label { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 6px; font-size: 12px; font-weight: 700; color: #5B6675; font-variant-numeric: tabular-nums; }
+    .tl-label.tl-half { font-weight: 500; color: #8A94A3; font-size: 11px; }
+    .tl-past { position: absolute; top: 0; bottom: 0; left: 0; width: 654px; background: rgba(91,102,117,.06); pointer-events: none; }
+    .tl-block { position: absolute; top: 4px; bottom: 4px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; overflow: hidden; white-space: nowrap; }
+    .tl-reserved { background: #EEEAF8; border: 1px solid #6B4FBB; color: #4E3893; }
+    .tl-occupied { background: #FBE9E9; border: 1px solid #D64545; color: #A82E2E; }
+    .tl-ghost { background: #FDF5DC; border: 1.5px dashed #E0A100; color: #8A6400; }
+    .tl-hatch { border-radius: 0; top: 0; bottom: 0; background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px); cursor: not-allowed; }
+    .tl-book { border: 1.5px dashed #0B3A7A; color: #0B3A7A; background: rgba(230,238,249,.6); opacity: 0; transition: opacity .15s; }
+    .group:hover .tl-book { opacity: 1; }
+    .hour-col { width: 120px; border-right: 1px solid #D9DFE7; position: relative; }
+    @view-transition { navigation: auto; }
+    aside { view-transition-name: main-nav; }
+    header { view-transition-name: top-bar; }
+    .main-workspace { view-transition-name: main-content; }
+    .quarter-line { position: absolute; top: 0; bottom: 0; width: 1px; background-color: #D9DFE7/30; opacity: 0.3; }
+    /* Floor plan (SVG) */
+    .building { fill: #F5F7FA; stroke: #1B2430; stroke-width: 6; }
+    .shelf { fill: #D9DFE7; pointer-events: none; }
+    .hall-label { font-size: 22px; font-weight: 600; fill: #5B6675; text-anchor: middle; }
+    .n-core { fill: url(#hatch-core); stroke: #D9DFE7; stroke-width: 2; }
+    .n-hall { fill: #FFFFFF; stroke: #D9DFE7; stroke-width: 2; }
+    .n-label { font-size: 18px; font-weight: 600; fill: #5B6675; text-anchor: middle; }
+    .n-label.n-small { font-size: 15px; }
+    .room { cursor: pointer; outline: none; }
+    .room rect:not(.sel-ring) { stroke-width: 3; transition: filter .15s; }
+    .room:hover rect:not(.sel-ring), .room:focus-visible rect:not(.sel-ring) { filter: brightness(.95); stroke-width: 5; }
+    .room:focus-visible .sel-ring, .room:focus-visible::after { stroke: #0B3A7A; }
+    .r-free     { fill: rgba(30,158,90,.14);  stroke: #1E9E5A; }
+    .r-reserved { fill: rgba(107,79,187,.14); stroke: #6B4FBB; }
+    .r-occupied { fill: rgba(214,69,69,.14);  stroke: #D64545; }
+    .r-ghost    { fill: rgba(224,161,0,.18);  stroke: #E0A100; stroke-dasharray: 9 6; }
+    .r-offline  { fill: url(#hatch-offline);  stroke: #8A94A3; stroke-dasharray: 4 4; }
+    .sel-ring { fill: none; stroke: #0B3A7A; stroke-width: 4; }
+    .r-label { font-size: 27px; font-weight: 700; fill: #1B2430; text-anchor: middle; }
+    .r-meta text { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; fill: currentColor; }
+    .s-free { color: #157A45; } .s-reserved { color: #553C9E; } .s-occupied { color: #B53535; } .s-ghost { color: #8A6400; } .s-offline { color: #5B6675; }
+    .legend-core { background: repeating-linear-gradient(45deg, #D9DFE7 0 2px, #F5F7FA 2px 6px); border: 1px solid #D9DFE7; }
+    .legend-offline { background: repeating-linear-gradient(-45deg, #B5BDC8 0 2px, #EEF1F5 2px 6px); border: 1px dashed #8A94A3; }
+  </style>
+</head>
+<body data-page="map">
+  <div class="min-h-screen bg-bg flex overflow-hidden">
+    
+    <aside class="w-64 bg-primary-dark text-white flex flex-col h-screen flex-shrink-0 z-20">
+      <div class="p-6">
+        <h1 class="text-xl font-semibold tracking-tight leading-tight">Smart Campus<br>Room Assistant</h1>
+        <div class="mt-2 text-sm text-white/60">Uni Klagenfurt</div>
+      </div>
+      
+      <nav class="flex-1 px-4 mt-4 space-y-1">
+        <a id="nav-timeline" href="index.html" class="flex items-center gap-3 px-3 py-2 bg-primary rounded-md text-white font-medium">
+          <iconify-icon icon="lucide:clock-3" class="text-lg"></iconify-icon>
+          Timeline View
+        </a>
+        <a id="nav-bookings" href="my-bookings.html" class="flex items-center gap-3 px-3 py-2 text-white/80 hover:bg-white/10 rounded-md font-medium transition-colors">
+          <iconify-icon icon="lucide:calendar-clock" class="text-lg"></iconify-icon>
+          My bookings
+        </a>
+      </nav>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0 h-screen">
+      
+      <header class="h-16 bg-surface border-b border-border flex items-center justify-between px-6 flex-shrink-0 z-10">
+        <div id="filter-bar" class="flex items-center gap-4">
+          <label class="flex items-center gap-2 border border-border rounded-md px-3 py-1.5 bg-surface cursor-pointer hover:border-primary/50">
+            <iconify-icon icon="lucide:building-2" class="text-text-secondary"></iconify-icon>
+            <span class="sr-only">Building</span>
+            <select id="filter-building" class="appearance-none bg-transparent text-sm font-medium pr-1 cursor-pointer focus:outline-none"></select>
+            <iconify-icon icon="lucide:chevron-down" class="text-text-secondary w-4 pointer-events-none"></iconify-icon>
+          </label>
+
+          <div id="filter-floor" role="group" aria-label="Floor" class="flex bg-bg p-1 rounded-md border border-border"></div>
+
+          <div class="w-px h-6 bg-border mx-2"></div>
+
+          <label class="flex items-center gap-2 border border-border rounded-md px-3 py-1.5 bg-surface cursor-pointer hover:border-primary/50">
+            <iconify-icon icon="lucide:users" class="text-text-secondary"></iconify-icon>
+            <span class="sr-only">Capacity</span>
+            <select id="filter-capacity" class="appearance-none bg-transparent text-sm font-medium pr-1 cursor-pointer focus:outline-none"></select>
+            <iconify-icon icon="lucide:chevron-down" class="text-text-secondary w-4 pointer-events-none"></iconify-icon>
+          </label>
+
+          <div class="flex items-center gap-2 ml-2">
+            <button id="filter-date-prev" type="button" aria-label="Previous day" class="p-1.5 border border-border rounded-md hover:bg-bg"><iconify-icon icon="lucide:chevron-left"></iconify-icon></button>
+            <button id="filter-date-today" type="button" title="Go to today" class="text-sm font-semibold px-2 min-w-[96px] hover:text-primary">Today</button>
+            <button id="filter-date-next" type="button" aria-label="Next day" class="p-1.5 border border-border rounded-md hover:bg-bg"><iconify-icon icon="lucide:chevron-right"></iconify-icon></button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="flex bg-bg p-1 rounded-md border border-border">
+            <span id="view-map" class="p-1 px-3 bg-surface text-primary rounded shadow-sm border border-border/50 flex items-center gap-1.5 text-sm font-medium"><iconify-icon icon="lucide:map"></iconify-icon> Map</span>
+            <a id="view-list" href="list.html" class="p-1 px-3 text-text-secondary rounded hover:text-text flex items-center gap-1.5 text-sm font-medium"><iconify-icon icon="lucide:list"></iconify-icon> List</a>
+            <a id="view-timeline" href="index.html" class="p-1 px-3 text-text-secondary rounded hover:text-text flex items-center gap-1.5 text-sm font-medium"><iconify-icon icon="lucide:clock-3"></iconify-icon> Timeline</a>
+          </div>
+        </div>
+      </header>
+
+      <div class="flex-1 flex overflow-hidden main-workspace">
+        
+        <div class="flex-1 flex flex-col overflow-hidden bg-white">
+
+          <div class="bg-surface border-b border-border p-3 px-6 flex items-center justify-between z-10">
+            <div class="flex gap-6">
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-status-free"></span><span class="text-xs font-semibold">Free</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-status-reserved"></span><span class="text-xs font-semibold">Booked</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-status-occupied"></span><span class="text-xs font-semibold">Occupied</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-status-ghost border border-status-ghost border-dashed"></span><span class="text-xs font-semibold">Ghost</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-3 legend-offline rounded"></span><span class="text-xs font-semibold text-text-secondary">Device offline</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-3 legend-core rounded"></span><span class="text-xs font-semibold text-text-secondary">Not bookable</span></div>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-auto p-6 bg-bg">
+            <div class="bg-surface border border-border rounded-lg p-5">
+              <div class="flex items-baseline justify-between mb-4">
+                <h3 class="text-xl font-semibold tracking-tight"><span data-field="floor.building">-Library</span> · <span data-field="floor.name">-Floor 3</span></h3>
+                <span class="text-sm text-text-secondary"><span data-field="floor.roomCount">-10</span> rooms · <span data-field="floor.freeCount">-3</span> free now</span>
+              </div>
+    <svg viewBox="-8 -8 1116 578" class="w-full h-auto block" role="img" aria-label="Floor plan, library floor 3">
+      <defs>
+        <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+        <symbol id="i-hourglass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></symbol>
+        <symbol id="i-wifi-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.18-2.64M22 8.82a15 15 0 0 0-11.29-3.76M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2-1.52M2 2l20 20"/></symbol>
+        <pattern id="hatch-core" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F5F7FA"/><rect width="2" height="8" fill="#D9DFE7"/></pattern>
+        <pattern id="hatch-offline" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="8" height="8" fill="#EEF1F5"/><rect width="2" height="8" fill="#B5BDC8"/></pattern>
+      </defs>
+      <rect class="building" x="0" y="0" width="1100" height="500"/>
+      <text class="hall-label" x="760" y="300">Z.3.01 · Open reading area</text>
+      <rect class="shelf" x="40" y="330" width="6" height="150"/><rect class="shelf" x="78" y="330" width="6" height="150"/><rect class="shelf" x="116" y="330" width="6" height="150"/><rect class="shelf" x="154" y="330" width="6" height="150"/><rect class="shelf" x="192" y="330" width="6" height="150"/><rect class="shelf" x="230" y="330" width="6" height="150"/><rect class="shelf" x="268" y="330" width="6" height="150"/><rect class="shelf" x="306" y="330" width="6" height="150"/><rect class="shelf" x="344" y="330" width="6" height="150"/><rect class="shelf" x="382" y="330" width="6" height="150"/><rect class="shelf" x="420" y="330" width="6" height="150"/><rect class="shelf" x="458" y="330" width="6" height="150"/><rect class="shelf" x="572" y="330" width="6" height="150"/><rect class="shelf" x="610" y="330" width="6" height="150"/><rect class="shelf" x="648" y="330" width="6" height="150"/><rect class="shelf" x="686" y="330" width="6" height="150"/><rect class="shelf" x="724" y="330" width="6" height="150"/><rect class="shelf" x="762" y="330" width="6" height="150"/><rect class="shelf" x="800" y="330" width="6" height="150"/><rect class="shelf" x="838" y="330" width="6" height="150"/><rect class="shelf" x="876" y="330" width="6" height="150"/><rect class="shelf" x="914" y="330" width="6" height="150"/><rect class="shelf" x="952" y="330" width="6" height="150"/><rect class="shelf" x="990" y="330" width="6" height="150"/><rect class="shelf" x="1028" y="330" width="6" height="150"/>
+      
+      <g><rect class="n-core" x="440" y="0" width="60" height="130"/></g>
+      <g><rect class="n-hall" x="500" y="0" width="90" height="245"/><text class="n-label" x="545" y="128.5">Z.3.C</text></g>
+      <g><rect class="n-core" x="590" y="0" width="120" height="110"/><text class="n-label" x="650" y="61">WC</text></g>
+      <g><rect class="n-core" x="710" y="0" width="80" height="110"/><text class="n-label" x="750" y="61">05d</text></g>
+      <g><rect class="n-core" x="250" y="500" width="50" height="60"/><text class="n-label n-small" x="275" y="536">L.3.A</text></g>
+      <g><rect class="n-core" x="460" y="500" width="50" height="60"/><text class="n-label n-small" x="485" y="536">L.3.B</text></g>
+      
+      <g class="room" data-room="rooms.0" tabindex="0" role="button" aria-label="-Z.3.04c, Free, 0 people. Free all day" data-aria-field="rooms.0.summary">
+        <title data-field="rooms.0.summary">-Z.3.04c, Free, 0 people. Free all day</title>
+        
+        <rect class="r-free" x="123" y="3" width="59" height="119"/>
+        <text class="r-label" x="152.5" y="56.5" data-field="rooms.0.label">-04c</text>
+        <g class="r-meta s-free" transform="translate(133.5 70.5)">
+          <use href="#i-check" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.0.people">-1</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.1" tabindex="0" role="button" aria-label="-Z.3.04b, Occupied, 5 people. Until 14:30 · Software Eng." data-aria-field="rooms.1.summary">
+        <title data-field="rooms.1.summary">-Z.3.04b, Occupied, 5 people. Until 14:30 · Software Eng.</title>
+        
+        <rect class="r-occupied" x="188" y="3" width="59" height="119"/>
+        <text class="r-label" x="217.5" y="56.5" data-field="rooms.1.label">-04b</text>
+        <g class="r-meta s-occupied" transform="translate(198.5 70.5)">
+          <use href="#i-users" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.1.people">-5</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.2" tabindex="0" role="button" aria-label="-Z.3.04d, Reserved, 0 people. Next: 14:00–15:30 · Study group" data-aria-field="rooms.2.summary">
+        <title data-field="rooms.2.summary">-Z.3.04d, Reserved, 0 people. Next: 14:00–15:30 · Study group</title>
+        
+        <rect class="r-reserved" x="253" y="3" width="59" height="119"/>
+        <text class="r-label" x="282.5" y="56.5" data-field="rooms.2.label">-04d</text>
+        <g class="r-meta s-reserved" transform="translate(263.5 70.5)">
+          <use href="#i-clock" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.2.people">-1</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.3" tabindex="0" role="button" aria-label="-Z.3.04a, Free, 0 people. Next: 16:00–17:00" data-aria-field="rooms.3.summary">
+        <title data-field="rooms.3.summary">-Z.3.04a, Free, 0 people. Next: 16:00–17:00</title>
+        
+        <rect class="r-free" x="318" y="3" width="59" height="119"/>
+        <text class="r-label" x="347.5" y="56.5" data-field="rooms.3.label">-04a</text>
+        <g class="r-meta s-free" transform="translate(328.5 70.5)">
+          <use href="#i-check" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.3.people">-1</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.4" tabindex="0" role="button" aria-label="-Z.3.02b, Offline. Device offline — status may be outdated" data-aria-field="rooms.4.summary">
+        <title data-field="rooms.4.summary">-Z.3.02b, Offline. Device offline — status may be outdated</title>
+        
+        <rect class="r-offline" x="383" y="3" width="54" height="74"/>
+        <text class="r-label" x="410" y="34" data-field="rooms.4.label">-02b</text>
+        <g class="r-meta s-offline" transform="translate(391 48)">
+          <use href="#i-wifi-off" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.4.people">-1</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.5" tabindex="0" role="button" aria-label="-Z.3.03, Ghost, 0 people. Workshop · releases in 12:40" data-aria-field="rooms.5.summary">
+        <title data-field="rooms.5.summary">-Z.3.03, Ghost, 0 people. Workshop · releases in 12:40</title>
+        <rect class="r-ghost" x="333" y="138" width="69" height="94"/>
+        <text class="r-label" x="367.5" y="179" data-field="rooms.5.label">-03</text>
+        <g class="r-meta s-ghost" transform="translate(348.5 193)">
+          <use href="#i-hourglass" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.5.people">-1</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.6" tabindex="0" role="button" aria-label="-Z.3.01c, Free, 0 people. Next: 15:00–16:00" data-aria-field="rooms.6.summary">
+        <title data-field="rooms.6.summary">-Z.3.01c, Free, 0 people. Next: 15:00–16:00</title>
+        
+        <rect class="r-free" x="603" y="123" width="174" height="119"/>
+        <text class="r-label" x="690" y="176.5" data-field="rooms.6.label">-01c</text>
+        <g class="r-meta s-free" transform="translate(671 190.5)">
+          <use href="#i-check" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.6.people">-1</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.7" tabindex="0" role="button" aria-label="-Z.3.01a, Occupied, 3 people. Until 14:00 · Tutorial" data-aria-field="rooms.7.summary">
+        <title data-field="rooms.7.summary">-Z.3.01a, Occupied, 3 people. Until 14:00 · Tutorial</title>
+        
+        <rect class="r-occupied" x="793" y="3" width="54" height="124"/>
+        <text class="r-label" x="820" y="59" data-field="rooms.7.label">-01a</text>
+        <g class="r-meta s-occupied" transform="translate(801 73)">
+          <use href="#i-users" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.7.people">-3</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.8" tabindex="0" role="button" aria-label="-Z.3.01b, Reserved, 0 people. Next: 13:45–15:15 · Thesis mtg" data-aria-field="rooms.8.summary">
+        <title data-field="rooms.8.summary">-Z.3.01b, Reserved, 0 people. Next: 13:45–15:15 · Thesis mtg</title>
+        
+        <rect class="r-reserved" x="853" y="3" width="54" height="124"/>
+        <text class="r-label" x="880" y="59" data-field="rooms.8.label">-01b</text>
+        <g class="r-meta s-reserved" transform="translate(861 73)">
+          <use href="#i-clock" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.8.people">-1</text>
+        </g>
+      </g>
+      <g class="room" data-room="rooms.9" tabindex="0" role="button" aria-label="-Stiller Lesesaal, Occupied, 23 people. Quiet reading room · 23 people" data-aria-field="rooms.9.summary">
+        <title data-field="rooms.9.summary">-Stiller Lesesaal, Occupied, 23 people. Quiet reading room · 23 people</title>
+        
+        <rect class="r-occupied" x="913" y="3" width="184" height="249"/>
+        <text class="r-label" x="1005" y="121.5" data-field="rooms.9.label">-Quiet room</text>
+        <g class="r-meta s-occupied" transform="translate(986 135.5)">
+          <use href="#i-users" width="18" height="18"/>
+          <text x="23" y="15" data-field="rooms.9.people">-23</text>
+        </g>
+      </g>
+    </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-96 bg-surface border-l border-border flex flex-col h-full overflow-y-auto flex-shrink-0 shadow-[-4px_0_12px_rgba(0,0,0,0.02)] z-20">
+          
+          <div class="p-6">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <h2 class="text-2xl font-semibold tracking-tight" data-field="selected.id">-Z.3.03</h2>
+                <p class="text-text-secondary text-sm mt-1"><span data-field="selected.type">-Group room</span> · <span data-field="selected.floor">-Library, floor 3</span></p>
+              </div>
+              <div id="panel-status" class="bg-amber-50 text-status-ghost border border-status-ghost/30 border-dashed px-3 py-1.5 rounded-md flex items-center gap-1.5 font-semibold text-sm">
+                <iconify-icon icon="lucide:ghost"></iconify-icon> <span data-field="selected.statusLabel">-Ghost</span>
+              </div>
+            </div>
+
+            <div class="bg-bg rounded-lg p-6 flex flex-col items-center justify-center border border-border mt-6">
+              <div class="text-5xl font-semibold text-text tabular-nums tracking-tight flex items-center gap-2">
+                <iconify-icon icon="lucide:user" class="text-text-secondary text-4xl"></iconify-icon> <span data-field="selected.people">-1</span>
+              </div>
+              <p class="text-text-secondary text-sm font-medium mt-2">People now</p>
+              <p class="text-text-secondary text-xs mt-1 text-center max-w-[200px]">count from on-device camera</p>
+            </div>
+
+            <div id="panel-ghost" class="mt-6 bg-amber-50 border border-status-ghost/20 rounded-lg p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-semibold text-amber-900 text-sm">Auto-release in <span data-field="selected.releasesIn">-12:40</span></h3>
+                <iconify-icon icon="lucide:hourglass" class="text-status-ghost"></iconify-icon>
+              </div>
+              <div class="w-full bg-status-ghost/20 rounded-full h-1.5 mb-3">
+                <div class="bg-status-ghost h-1.5 rounded-full" style="width: 70%"></div>
+              </div>
+              <p class="text-sm text-amber-800/80 leading-snug">
+                Booked but empty for <span data-field="selected.emptyMinutes">-32</span> min. Released after 45 min without people.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-6 border-t border-border bg-surface mt-auto space-y-3">
+            <a href="booking.html" id="right-panel-book-btn" class="w-full bg-primary text-white font-semibold py-2.5 px-4 rounded-md flex items-center justify-center gap-2 border border-primary hover:bg-primary-dark transition-colors">
+              <iconify-icon icon="lucide:calendar-plus"></iconify-icon>
+              Book this room
+            </a>
+            <p class="text-xs text-center text-text-secondary mt-1">Book for any available future slot.</p>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/stub-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/select.js"></script>
+  <script src="js/bind.js"></script>
+</body></html>

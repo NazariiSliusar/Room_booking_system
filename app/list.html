@@ -1,0 +1,385 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Campus Room Assistant - List</title>
+  <meta name="view-transition" content="same-origin">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            primary: '#0B3A7A',
+            'primary-dark': '#082A59',
+            'primary-tint': '#E6EEF9',
+            bg: '#F5F7FA',
+            surface: '#FFFFFF',
+            border: '#D9DFE7',
+            text: '#1B2430',
+            'text-secondary': '#5B6675',
+            status: {
+              free: '#1E9E5A',
+              reserved: '#6B4FBB',
+              occupied: '#D64545',
+              ghost: '#E0A100',
+            }
+          },
+          spacing: {
+            '1': '4px', '2': '8px', '3': '12px', '4': '16px', '6': '24px', '8': '32px', '12': '48px',
+          },
+          borderRadius: {
+            'sm': '6px', DEFAULT: '8px', 'md': '8px', 'lg': '12px',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; color: #1B2430; background-color: #F5F7FA; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hatch-pattern {
+      background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px);
+    }
+    /* One fixed scale for header and every row: 120px = 1 h, line every 30 min, darker line on the hour */
+    .tl-track { width: 1440px; flex-shrink: 0;
+      background-image: linear-gradient(to right, #C3CBD6 1px, transparent 1px), linear-gradient(to right, #E6EAF0 1px, transparent 1px);
+      background-size: 120px 100%, 60px 100%; }
+    .tl-label { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 6px; font-size: 12px; font-weight: 700; color: #5B6675; font-variant-numeric: tabular-nums; }
+    .tl-label.tl-half { font-weight: 500; color: #8A94A3; font-size: 11px; }
+    .tl-past { position: absolute; top: 0; bottom: 0; left: 0; width: 654px; background: rgba(91,102,117,.06); pointer-events: none; }
+    .tl-block { position: absolute; top: 4px; bottom: 4px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; overflow: hidden; white-space: nowrap; }
+    .tl-reserved { background: #EEEAF8; border: 1px solid #6B4FBB; color: #4E3893; }
+    .tl-occupied { background: #FBE9E9; border: 1px solid #D64545; color: #A82E2E; }
+    .tl-ghost { background: #FDF5DC; border: 1.5px dashed #E0A100; color: #8A6400; }
+    .tl-hatch { border-radius: 0; top: 0; bottom: 0; background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px); cursor: not-allowed; }
+    .tl-book { border: 1.5px dashed #0B3A7A; color: #0B3A7A; background: rgba(230,238,249,.6); opacity: 0; transition: opacity .15s; }
+    .group:hover .tl-book { opacity: 1; }
+    .hour-col { width: 120px; border-right: 1px solid #D9DFE7; position: relative; }
+    @view-transition { navigation: auto; }
+    aside { view-transition-name: main-nav; }
+    header { view-transition-name: top-bar; }
+    .main-workspace { view-transition-name: main-content; }
+    .quarter-line { position: absolute; top: 0; bottom: 0; width: 1px; background-color: #D9DFE7/30; opacity: 0.3; }
+    /* Floor plan (SVG) */
+    .building { fill: #F5F7FA; stroke: #1B2430; stroke-width: 6; }
+    .shelf { fill: #D9DFE7; pointer-events: none; }
+    .hall-label { font-size: 22px; font-weight: 600; fill: #5B6675; text-anchor: middle; }
+    .n-core { fill: url(#hatch-core); stroke: #D9DFE7; stroke-width: 2; }
+    .n-hall { fill: #FFFFFF; stroke: #D9DFE7; stroke-width: 2; }
+    .n-label { font-size: 18px; font-weight: 600; fill: #5B6675; text-anchor: middle; }
+    .n-label.n-small { font-size: 15px; }
+    .room { cursor: pointer; outline: none; }
+    .room rect:not(.sel-ring) { stroke-width: 3; transition: filter .15s; }
+    .room:hover rect:not(.sel-ring), .room:focus-visible rect:not(.sel-ring) { filter: brightness(.95); stroke-width: 5; }
+    .room:focus-visible .sel-ring, .room:focus-visible::after { stroke: #0B3A7A; }
+    .r-free     { fill: rgba(30,158,90,.14);  stroke: #1E9E5A; }
+    .r-reserved { fill: rgba(107,79,187,.14); stroke: #6B4FBB; }
+    .r-occupied { fill: rgba(214,69,69,.14);  stroke: #D64545; }
+    .r-ghost    { fill: rgba(224,161,0,.18);  stroke: #E0A100; stroke-dasharray: 9 6; }
+    .r-offline  { fill: url(#hatch-offline);  stroke: #8A94A3; stroke-dasharray: 4 4; }
+    .sel-ring { fill: none; stroke: #0B3A7A; stroke-width: 4; }
+    .r-label { font-size: 27px; font-weight: 700; fill: #1B2430; text-anchor: middle; }
+    .r-meta text { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; fill: currentColor; }
+    .s-free { color: #157A45; } .s-reserved { color: #553C9E; } .s-occupied { color: #B53535; } .s-ghost { color: #8A6400; } .s-offline { color: #5B6675; }
+    .legend-core { background: repeating-linear-gradient(45deg, #D9DFE7 0 2px, #F5F7FA 2px 6px); border: 1px solid #D9DFE7; }
+    .legend-offline { background: repeating-linear-gradient(-45deg, #B5BDC8 0 2px, #EEF1F5 2px 6px); border: 1px dashed #8A94A3; }
+  </style>
+</head>
+<body data-page="list">
+  <div class="min-h-screen bg-bg flex overflow-hidden">
+    
+    <aside class="w-64 bg-primary-dark text-white flex flex-col h-screen flex-shrink-0 z-20">
+      <div class="p-6">
+        <h1 class="text-xl font-semibold tracking-tight leading-tight">Smart Campus<br>Room Assistant</h1>
+        <div class="mt-2 text-sm text-white/60">Uni Klagenfurt</div>
+      </div>
+      
+      <nav class="flex-1 px-4 mt-4 space-y-1">
+        <a id="nav-timeline" href="index.html" class="flex items-center gap-3 px-3 py-2 bg-primary rounded-md text-white font-medium">
+          <iconify-icon icon="lucide:clock-3" class="text-lg"></iconify-icon>
+          Timeline View
+        </a>
+        <a id="nav-bookings" href="my-bookings.html" class="flex items-center gap-3 px-3 py-2 text-white/80 hover:bg-white/10 rounded-md font-medium transition-colors">
+          <iconify-icon icon="lucide:calendar-clock" class="text-lg"></iconify-icon>
+          My bookings
+        </a>
+      </nav>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0 h-screen">
+      
+      <header class="h-16 bg-surface border-b border-border flex items-center justify-between px-6 flex-shrink-0 z-10">
+        <div id="filter-bar" class="flex items-center gap-4">
+          <label class="flex items-center gap-2 border border-border rounded-md px-3 py-1.5 bg-surface cursor-pointer hover:border-primary/50">
+            <iconify-icon icon="lucide:building-2" class="text-text-secondary"></iconify-icon>
+            <span class="sr-only">Building</span>
+            <select id="filter-building" class="appearance-none bg-transparent text-sm font-medium pr-1 cursor-pointer focus:outline-none"></select>
+            <iconify-icon icon="lucide:chevron-down" class="text-text-secondary w-4 pointer-events-none"></iconify-icon>
+          </label>
+
+          <div id="filter-floor" role="group" aria-label="Floor" class="flex bg-bg p-1 rounded-md border border-border"></div>
+
+          <div class="w-px h-6 bg-border mx-2"></div>
+
+          <label class="flex items-center gap-2 border border-border rounded-md px-3 py-1.5 bg-surface cursor-pointer hover:border-primary/50">
+            <iconify-icon icon="lucide:users" class="text-text-secondary"></iconify-icon>
+            <span class="sr-only">Capacity</span>
+            <select id="filter-capacity" class="appearance-none bg-transparent text-sm font-medium pr-1 cursor-pointer focus:outline-none"></select>
+            <iconify-icon icon="lucide:chevron-down" class="text-text-secondary w-4 pointer-events-none"></iconify-icon>
+          </label>
+
+          <div class="flex items-center gap-2 ml-2">
+            <button id="filter-date-prev" type="button" aria-label="Previous day" class="p-1.5 border border-border rounded-md hover:bg-bg"><iconify-icon icon="lucide:chevron-left"></iconify-icon></button>
+            <button id="filter-date-today" type="button" title="Go to today" class="text-sm font-semibold px-2 min-w-[96px] hover:text-primary">Today</button>
+            <button id="filter-date-next" type="button" aria-label="Next day" class="p-1.5 border border-border rounded-md hover:bg-bg"><iconify-icon icon="lucide:chevron-right"></iconify-icon></button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="flex bg-bg p-1 rounded-md border border-border">
+            <a id="view-map" href="map.html" class="p-1 px-3 text-text-secondary rounded hover:text-text flex items-center gap-1.5 text-sm font-medium"><iconify-icon icon="lucide:map"></iconify-icon> Map</a>
+            <span id="view-list" class="p-1 px-3 bg-surface text-primary rounded shadow-sm border border-border/50 flex items-center gap-1.5 text-sm font-medium"><iconify-icon icon="lucide:list"></iconify-icon> List</span>
+            <a id="view-timeline" href="index.html" class="p-1 px-3 text-text-secondary rounded hover:text-text flex items-center gap-1.5 text-sm font-medium"><iconify-icon icon="lucide:clock-3"></iconify-icon> Timeline</a>
+          </div>
+        </div>
+      </header>
+
+      <div class="flex-1 flex overflow-hidden main-workspace">
+        
+        <div class="flex-1 flex flex-col overflow-hidden bg-white">
+
+          <div class="bg-surface border-b border-border p-3 px-6 flex items-center justify-between z-10">
+            <div class="flex gap-6">
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-status-free"></span><span class="text-xs font-semibold">Free</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-status-reserved"></span><span class="text-xs font-semibold">Booked</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-status-occupied"></span><span class="text-xs font-semibold">Occupied</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-status-ghost border border-status-ghost border-dashed"></span><span class="text-xs font-semibold">Ghost</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-3 legend-offline rounded"></span><span class="text-xs font-semibold text-text-secondary">Device offline</span></div>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-auto p-6 bg-bg">
+            <div class="bg-surface border border-border rounded-lg overflow-hidden">
+              <div class="flex items-baseline justify-between px-6 pt-5 pb-4">
+                <h3 class="text-xl font-semibold tracking-tight"><span data-field="floor.building">-Library</span> · <span data-field="floor.name">-Floor 3</span></h3>
+                <span class="text-sm text-text-secondary"><span data-field="floor.roomCount">-10</span> rooms · <span data-field="floor.freeCount">-3</span> free now · sorted by status</span>
+              </div>
+              <table class="w-full text-left">
+                <thead class="bg-bg/60 border-y border-border">
+                  <tr class="text-xs font-semibold text-text-secondary">
+                    <th class="py-2.5 pl-6 pr-3">Room</th>
+                    <th class="py-2.5 px-3">Seats</th>
+                    <th class="py-2.5 px-3">People</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3">Booking</th>
+                    <th class="py-2.5 pl-3 pr-6"><span class="sr-only">Action</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                <tr class="hover:bg-bg/60" data-room="rows.0">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.0.room">-Z.3.03</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.0.type">-Group room</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.0.seats">-8</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.0.people">-1</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-ghost/20 text-[#8A6400] border-status-ghost border-dashed"><iconify-icon icon="lucide:hourglass"></iconify-icon><span data-field="rows.0.statusLabel">-Ghost</span></span>
+                    <div class="text-xs mt-1 text-[#8A6400] font-semibold tabular-nums">Releases in <span data-field="rows.0.releasesIn">-12:40</span></div>
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.0.booking">-Workshop · now</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><button disabled title="Still booked until auto-release" class="inline-flex items-center gap-1.5 bg-bg text-text-secondary text-sm font-semibold px-3 py-1.5 rounded-md border border-border cursor-not-allowed"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</button></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.1">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.1.room">-Z.3.04b</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.1.type">-Group room</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.1.seats">-6</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.1.people">-5</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-occupied/15 text-[#B53535] border-status-occupied/40"><iconify-icon icon="lucide:users"></iconify-icon><span data-field="rows.1.statusLabel">-Occupied</span></span>
+                    
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.1.booking">-Software Eng. · to 14:30</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><button disabled title="People are in the room right now" class="inline-flex items-center gap-1.5 bg-bg text-text-secondary text-sm font-semibold px-3 py-1.5 rounded-md border border-border cursor-not-allowed"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</button></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.2">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.2.room">-Z.3.01a</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.2.type">-Study room</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.2.seats">-4</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.2.people">-3</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-occupied/15 text-[#B53535] border-status-occupied/40"><iconify-icon icon="lucide:users"></iconify-icon><span data-field="rows.2.statusLabel">-Occupied</span></span>
+                    
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.2.booking">-Tutorial · to 14:00</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><button disabled title="People are in the room right now" class="inline-flex items-center gap-1.5 bg-bg text-text-secondary text-sm font-semibold px-3 py-1.5 rounded-md border border-border cursor-not-allowed"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</button></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.3">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.3.room">-Quiet room</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.3.type">-Stiller Lesesaal</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.3.seats">-40</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.3.people">-23</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-occupied/15 text-[#B53535] border-status-occupied/40"><iconify-icon icon="lucide:users"></iconify-icon><span data-field="rows.3.statusLabel">-Occupied</span></span>
+                    
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.3.booking">-Open access</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><button disabled title="People are in the room right now" class="inline-flex items-center gap-1.5 bg-bg text-text-secondary text-sm font-semibold px-3 py-1.5 rounded-md border border-border cursor-not-allowed"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</button></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.4">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.4.room">-Z.3.04d</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.4.type">-Group room</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.4.seats">-6</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.4.people">-1</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-reserved/15 text-[#553C9E] border-status-reserved/40"><iconify-icon icon="lucide:calendar-clock"></iconify-icon><span data-field="rows.4.statusLabel">-Reserved</span></span>
+                    
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.4.booking">-14:00–15:30 · Study group</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><button disabled title="Booked — pick another time on the timeline" class="inline-flex items-center gap-1.5 bg-bg text-text-secondary text-sm font-semibold px-3 py-1.5 rounded-md border border-border cursor-not-allowed"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</button></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.5">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.5.room">-Z.3.01b</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.5.type">-Study room</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.5.seats">-4</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.5.people">-1</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-reserved/15 text-[#553C9E] border-status-reserved/40"><iconify-icon icon="lucide:calendar-clock"></iconify-icon><span data-field="rows.5.statusLabel">-Reserved</span></span>
+                    
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.5.booking">-13:45–15:15 · Thesis mtg</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><button disabled title="Booked — pick another time on the timeline" class="inline-flex items-center gap-1.5 bg-bg text-text-secondary text-sm font-semibold px-3 py-1.5 rounded-md border border-border cursor-not-allowed"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</button></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.6">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.6.room">-Z.3.04c</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.6.type">-Group room</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.6.seats">-6</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.6.people">-1</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-free/15 text-[#157A45] border-status-free/40"><iconify-icon icon="lucide:check-circle"></iconify-icon><span data-field="rows.6.statusLabel">-Free</span></span>
+                    
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.6.booking">-Free all day</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><a id="list-book-z304c" href="booking.html" class="inline-flex items-center gap-1.5 bg-primary text-white text-sm font-semibold px-3 py-1.5 rounded-md hover:bg-primary-dark"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</a></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.7">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.7.room">-Z.3.04a</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.7.type">-Group room</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.7.seats">-6</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.7.people">-1</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-free/15 text-[#157A45] border-status-free/40"><iconify-icon icon="lucide:check-circle"></iconify-icon><span data-field="rows.7.statusLabel">-Free</span></span>
+                    
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.7.booking">-16:00–17:00 · Seminar</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><a id="list-book-z304a" href="booking.html" class="inline-flex items-center gap-1.5 bg-primary text-white text-sm font-semibold px-3 py-1.5 rounded-md hover:bg-primary-dark"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</a></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.8">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.8.room">-Z.3.01c</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.8.type">-Project area</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.8.seats">-12</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="inline-flex items-center gap-1.5"><iconify-icon icon="lucide:user" class="text-text-secondary"></iconify-icon><span data-field="rows.8.people">-1</span></span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-status-free/15 text-[#157A45] border-status-free/40"><iconify-icon icon="lucide:check-circle"></iconify-icon><span data-field="rows.8.statusLabel">-Free</span></span>
+                    
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.8.booking">-15:00–16:00 · Team mtg</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><a id="list-book-z301c" href="booking.html" class="inline-flex items-center gap-1.5 bg-primary text-white text-sm font-semibold px-3 py-1.5 rounded-md hover:bg-primary-dark"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</a></td>
+                </tr>
+                <tr class="hover:bg-bg/60" data-room="rows.9">
+                  <td class="py-3 pl-6 pr-3 whitespace-nowrap ">
+                    <div class="text-[18px] font-semibold tracking-tight " data-field="rows.9.room">-Z.3.02b</div>
+                    <div class="text-xs text-text-secondary" data-field="rows.9.type">-Study room</div>
+                  </td>
+                  <td class="py-3 px-3 tabular-nums" data-field="rows.9.seats">-4</td>
+                  <td class="py-3 px-3 tabular-nums font-semibold"><span class="text-text-secondary" data-field="rows.9.people">-1</span></td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-md text-sm font-semibold bg-[#EEF1F5] text-text-secondary border-[#8A94A3] border-dashed"><iconify-icon icon="lucide:wifi-off"></iconify-icon><span data-field="rows.9.statusLabel">-Offline</span></span>
+                    <div class="text-xs mt-1 text-text-secondary">Device offline — status may be outdated</div>
+                  </td>
+                  <td class="py-3 px-3 text-sm whitespace-nowrap" data-field="rows.9.booking">-1</td>
+                  <td class="py-3 pl-3 pr-6 text-right"><button disabled title="No live data from this room" class="inline-flex items-center gap-1.5 bg-bg text-text-secondary text-sm font-semibold px-3 py-1.5 rounded-md border border-border cursor-not-allowed"><iconify-icon icon="lucide:calendar-plus"></iconify-icon>Book</button></td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-96 bg-surface border-l border-border flex flex-col h-full overflow-y-auto flex-shrink-0 shadow-[-4px_0_12px_rgba(0,0,0,0.02)] z-20">
+          
+          <div class="p-6">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <h2 class="text-2xl font-semibold tracking-tight" data-field="selected.id">-Z.3.03</h2>
+                <p class="text-text-secondary text-sm mt-1"><span data-field="selected.type">-Group room</span> · <span data-field="selected.floor">-Library, floor 3</span></p>
+              </div>
+              <div id="panel-status" class="bg-amber-50 text-status-ghost border border-status-ghost/30 border-dashed px-3 py-1.5 rounded-md flex items-center gap-1.5 font-semibold text-sm">
+                <iconify-icon icon="lucide:ghost"></iconify-icon> <span data-field="selected.statusLabel">-Ghost</span>
+              </div>
+            </div>
+
+            <div class="bg-bg rounded-lg p-6 flex flex-col items-center justify-center border border-border mt-6">
+              <div class="text-5xl font-semibold text-text tabular-nums tracking-tight flex items-center gap-2">
+                <iconify-icon icon="lucide:user" class="text-text-secondary text-4xl"></iconify-icon> <span data-field="selected.people">-1</span>
+              </div>
+              <p class="text-text-secondary text-sm font-medium mt-2">People now</p>
+              <p class="text-text-secondary text-xs mt-1 text-center max-w-[200px]">count from on-device camera</p>
+            </div>
+
+            <div id="panel-ghost" class="mt-6 bg-amber-50 border border-status-ghost/20 rounded-lg p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-semibold text-amber-900 text-sm">Auto-release in <span data-field="selected.releasesIn">-12:40</span></h3>
+                <iconify-icon icon="lucide:hourglass" class="text-status-ghost"></iconify-icon>
+              </div>
+              <div class="w-full bg-status-ghost/20 rounded-full h-1.5 mb-3">
+                <div class="bg-status-ghost h-1.5 rounded-full" style="width: 70%"></div>
+              </div>
+              <p class="text-sm text-amber-800/80 leading-snug">
+                Booked but empty for <span data-field="selected.emptyMinutes">-32</span> min. Released after 45 min without people.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-6 border-t border-border bg-surface mt-auto space-y-3">
+            <a href="booking.html" id="right-panel-book-btn" class="w-full bg-primary text-white font-semibold py-2.5 px-4 rounded-md flex items-center justify-center gap-2 border border-primary hover:bg-primary-dark transition-colors">
+              <iconify-icon icon="lucide:calendar-plus"></iconify-icon>
+              Book this room
+            </a>
+            <p class="text-xs text-center text-text-secondary mt-1">Book for any available future slot.</p>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/stub-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/select.js"></script>
+  <script src="js/bind.js"></script>
+</body></html>

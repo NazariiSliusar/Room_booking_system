@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Campus - Book a room</title>
+  <meta name="view-transition" content="same-origin">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            primary: '#0B3A7A',
+            'primary-dark': '#082A59',
+            'primary-tint': '#E6EEF9',
+            bg: '#F5F7FA',
+            surface: '#FFFFFF',
+            border: '#D9DFE7',
+            text: '#1B2430',
+            'text-secondary': '#5B6675',
+            status: { free: '#1E9E5A', reserved: '#6B4FBB', occupied: '#D64545', ghost: '#E0A100' }
+          },
+          spacing: { '1': '4px', '2': '8px', '3': '12px', '4': '16px', '6': '24px', '8': '32px', '12': '48px' },
+          borderRadius: { 'sm': '6px', DEFAULT: '8px', 'md': '8px', 'lg': '12px' }
+        }
+      }
+    }
+  </script>
+  <style>
+    @view-transition { navigation: auto; }
+    html { background-color: #F5F7FA; }
+    ::view-transition-old(sidebar), ::view-transition-new(sidebar) { animation: none; mix-blend-mode: normal; }
+    ::view-transition-old(main-content) { animation: 0.25s ease-out both fade-out; }
+    ::view-transition-new(main-content) { animation: 0.25s ease-in 0.1s both fade-in; }
+    @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hatch-pattern { background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px); }
+    .timeline-bg { background-image: linear-gradient(to right, #D9DFE7 1px, transparent 1px); background-size: 8.333% 100%; }
+    .timeline-ticks { background-image: linear-gradient(to right, rgba(217, 223, 231, 0.3) 1px, transparent 1px); background-size: 2.0833% 100%; }
+  </style>
+</head>
+<body data-page="booking">
+  <div class="min-h-screen bg-bg flex overflow-hidden">
+    <aside style="view-transition-name: sidebar" class="w-64 bg-primary-dark text-white flex flex-col h-screen flex-shrink-0 z-20">
+      <div class="p-6">
+        <h1 class="text-xl font-semibold tracking-tight leading-tight">Smart Campus<br>Room Assistant</h1>
+        <div class="mt-2 text-sm text-white/60">Uni Klagenfurt</div>
+      </div>
+      <nav class="flex-1 px-4 mt-4 space-y-1">
+        <a id="nav-timeline" href="index.html" class="flex items-center gap-3 px-3 py-2 bg-primary rounded-md text-white font-medium">
+          <iconify-icon icon="lucide:clock-3" class="text-lg"></iconify-icon>Timeline View
+        </a>
+        <a id="nav-bookings" href="my-bookings.html" class="flex items-center gap-3 px-3 py-2 text-white/80 hover:bg-white/10 rounded-md font-medium transition-colors">
+          <iconify-icon icon="lucide:calendar-clock" class="text-lg"></iconify-icon>My bookings
+        </a>
+      </nav>
+    </aside>
+
+    <main style="view-transition-name: main-content" class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <header class="bg-surface border-b border-border px-6 py-4 flex-shrink-0">
+        <div class="flex items-center gap-2 text-xs text-text-secondary mb-2">
+          <a href="index.html" class="hover:text-primary transition-colors">Timeline</a>
+          <iconify-icon icon="lucide:chevron-right"></iconify-icon>
+          <span class="hover:text-primary cursor-pointer" data-field="room.id">-B3-F2-104</span>
+          <iconify-icon icon="lucide:chevron-right"></iconify-icon>
+          <span class="font-semibold text-text">Book</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <h2 class="text-2xl font-semibold tracking-tight"><span data-field="room.id">-B3-F2-104</span> · <span data-field="room.type">-Seminar Room</span></h2>
+            <div class="flex items-center gap-2 px-2.5 py-1 bg-green-50 text-status-free border border-status-free/20 rounded-sm font-semibold text-xs">
+              <iconify-icon icon="lucide:check-circle"></iconify-icon> <span data-field="room.statusLabel">-Free</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-text-secondary text-sm font-medium border-l border-border pl-4">
+              <iconify-icon icon="lucide:users" class="text-lg"></iconify-icon>
+              <span>People now: <span class="tabular-nums" data-field="room.people">-1</span></span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-6 flex flex-col lg:flex-row gap-6">
+        <div class="flex-1 space-y-6">
+          <div class="bg-surface rounded-lg border border-border p-6 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div>
+                <label class="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">Date</label>
+                <div class="flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-bg/30 cursor-pointer">
+                  <iconify-icon icon="lucide:calendar" class="text-text-secondary"></iconify-icon>
+                  <span class="text-sm font-medium" data-field="form.date">-Today, Thu 27 Nov</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">Start Time</label>
+                <div class="flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-surface cursor-pointer">
+                  <iconify-icon icon="lucide:clock" class="text-text-secondary"></iconify-icon>
+                  <select id="booking-start" class="bg-transparent text-sm font-medium w-full focus:outline-none cursor-pointer">
+                    <option data-field="form.startOptions.0">-13:45</option>
+                    <option data-field="form.startOptions.1">-14:00</option>
+                    <option selected data-field="form.startOptions.2">-14:15</option>
+                    <option data-field="form.startOptions.3">-14:30</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">End Time</label>
+                <div class="flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-surface cursor-pointer">
+                  <iconify-icon icon="lucide:clock" class="text-text-secondary"></iconify-icon>
+                  <select id="booking-end" class="bg-transparent text-sm font-medium w-full focus:outline-none cursor-pointer">
+                    <option disabled data-field="form.endOptions.0">-15:00 (leaves a 15-min gap)</option>
+                    <option selected data-field="form.endOptions.1">-15:15</option>
+                  </select>
+                </div>
+                <p class="text-[11px] text-text-secondary mt-2">Minimum 45 min, 15-min steps.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface rounded-lg border border-border p-6 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-semibold">Timeline preview</h3>
+              <div class="flex items-center gap-2 text-status-free text-xs font-semibold">
+                <iconify-icon icon="lucide:check-circle"></iconify-icon>
+                Slot is valid: <span data-field="validation.minutes">-60</span> min, no short gaps
+              </div>
+            </div>
+
+            <div class="relative py-4">
+              <div class="flex mb-2 select-none">
+                <div class="w-0 h-4"></div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">08:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">09:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">10:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">11:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">12:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">13:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">14:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">15:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">16:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">17:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">18:00</div>
+                <div class="flex-1 text-[12px] font-bold text-text-secondary">19:00</div>
+                <div class="text-[12px] font-bold text-text-secondary">20:00</div>
+              </div>
+
+              <div class="h-24 relative w-full timeline-bg timeline-ticks border border-border bg-bg/20 rounded-md">
+                <div class="absolute inset-y-0 left-0 bg-gray-500/10" style="width: 45.41%"></div>
+
+                <div class="absolute inset-y-2 left-[8.333%] w-[12.5%] bg-status-reserved rounded-sm px-2 flex items-center shadow-sm">
+                  <span class="text-[12px] text-white font-bold truncate" data-field="timeline.bookings.0.title">-Seminar S1</span>
+                </div>
+                <div class="absolute inset-y-2 left-[33.333%] w-[12.5%] bg-status-reserved rounded-sm px-2 flex items-center shadow-sm">
+                  <span class="text-[12px] text-white font-bold truncate" data-field="timeline.bookings.1.title">-Study group</span>
+                </div>
+                <div class="absolute inset-y-2 left-[60.416%] w-[10.416%] bg-status-reserved rounded-sm px-2 flex items-center shadow-sm">
+                  <span class="text-[12px] text-white font-bold truncate" data-field="timeline.bookings.2.title">-Workshop</span>
+                </div>
+
+                <div class="absolute inset-y-0 left-[45.833%] w-[2.083%] hatch-pattern border-x border-[#8A94A3] cursor-not-allowed" title="Not available: would leave a 15-min gap (min. 30 min)">
+                </div>
+                <div class="absolute inset-y-0 left-[70.833%] w-[2.083%] hatch-pattern border-x border-[#8A94A3] cursor-not-allowed" title="Not available: would leave a 15-min gap (min. 30 min)"></div>
+
+                <div class="absolute inset-y-1 left-[52.083%] w-[8.333%] bg-primary/5 border-2 border-primary rounded-md z-10 flex flex-col items-center justify-center cursor-move">
+                  <span class="text-[11px] font-bold text-primary text-center px-1 leading-tight">Your booking<br><span data-field="selection.time">-14:15-15:15</span></span>
+                </div>
+
+                <div class="absolute inset-y-0 w-[2px] bg-red-500 z-20 shadow-sm" style="left: 45.41%">
+                  <div class="absolute -top-6 -left-6 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded shadow-sm font-bold">Now <span data-field="now.time">-13:27</span></div>
+                </div>
+              </div>
+
+              <div class="flex gap-6 mt-16">
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full bg-status-reserved"></span>
+                  <span class="text-[13px] font-semibold text-text-secondary">Booked</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-sm border border-primary bg-primary/10"></span>
+                  <span class="text-[13px] font-semibold text-text-secondary">Your selection</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-4 h-4 hatch-pattern border border-[#8A94A3]"></span>
+                  <span class="text-[13px] font-semibold text-text-secondary">Unavailable (hatch)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 bg-gray-200"></span>
+                  <span class="text-[13px] font-semibold text-text-secondary">Past</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div id="booking-toast" role="status" aria-live="polite" style="display:none" class="bg-primary-dark text-white p-4 rounded-lg flex items-center justify-between gap-6 shadow-lg max-w-md">
+              <div class="flex items-center gap-3">
+                <iconify-icon id="booking-toast-icon" icon="lucide:check-circle" class="text-status-free text-xl"></iconify-icon>
+                <span id="booking-toast-text" class="text-sm font-medium"></span>
+              </div>
+              <button id="booking-undo" type="button" class="text-primary-tint text-xs font-bold uppercase tracking-wider hover:underline">Undo</button>
+            </div>
+
+          </div>
+        </div>
+
+        <aside class="w-full lg:w-80 flex-shrink-0">
+          <div class="bg-surface rounded-lg border border-border p-6 shadow-sm sticky top-6">
+            <h3 class="text-sm font-bold text-text-secondary uppercase tracking-wider mb-4">Booking Summary</h3>
+            <div class="space-y-4 mb-6">
+              <div class="flex justify-between items-center py-2 border-b border-border">
+                <span class="text-sm text-text-secondary">Room</span>
+                <span class="text-sm font-semibold" data-field="room.id">-B3-F2-104</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-border">
+                <span class="text-sm text-text-secondary">Date</span>
+                <span class="text-sm font-semibold" data-field="summary.date">-Today, 27 Nov</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-border">
+                <span class="text-sm text-text-secondary">Time</span>
+                <span class="text-sm font-semibold" data-field="summary.time">-14:15 - 15:15</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-border">
+                <span class="text-sm text-text-secondary">Duration</span>
+                <span class="text-sm font-semibold tabular-nums"><span data-field="summary.durationMinutes">-60</span> min</span>
+              </div>
+            </div>
+
+            <div class="space-y-4 mb-8">
+              <div class="flex gap-3">
+                <iconify-icon icon="lucide:info" class="text-primary mt-0.5"></iconify-icon>
+                <p class="text-xs text-text-secondary leading-snug">You can change or cancel until <span data-field="summary.changeDeadline">-13:15</span> (60 min before start).</p>
+              </div>
+              <div class="flex gap-3">
+                <iconify-icon icon="lucide:ghost" class="text-status-ghost mt-0.5"></iconify-icon>
+                <p class="text-xs text-text-secondary leading-snug">If nobody is in the room for 45 min, the booking is released automatically.</p>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <button id="cta-confirm-booking" class="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-3 px-4 rounded-md shadow-sm transition-all">
+                Confirm booking
+              </button>
+              <a href="index.html" id="cta-cancel-booking" class="w-full bg-surface text-text font-medium py-3 px-4 rounded-md border border-border hover:bg-bg transition-colors flex items-center justify-center">
+                Cancel
+              </a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/stub-data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/bind.js"></script>
+  <script src="js/booking.js"></script>
+</body>
+</html>
