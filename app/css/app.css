@@ -4,8 +4,8 @@ body { font-family: 'Inter', sans-serif; color: #1B2430; background-color: #F5F7
 .hatch-pattern {
   background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px);
 }
-/* One fixed scale for header and every row: 120px = 1 h, line every 30 min, darker line on the hour */
-.tl-track { width: 1440px; flex-shrink: 0;
+/* One fixed scale for header and every row: 120px = 1 h, whole day 00:00-24:00, line every 30 min, darker line on the hour */
+.tl-track { width: 2880px; flex-shrink: 0;
   background-image: linear-gradient(to right, #C3CBD6 1px, transparent 1px), linear-gradient(to right, #E6EAF0 1px, transparent 1px);
   background-size: 120px 100%, 60px 100%; }
 .tl-label { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 6px; font-size: 12px; font-weight: 700; color: #5B6675; font-variant-numeric: tabular-nums; }

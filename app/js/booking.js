@@ -27,7 +27,7 @@
   function fillEnds() {
     const s = toMin(start.value);
     const ends = [];
-    for (let m = s + 45; m <= 23 * 60 + 45; m += 15) ends.push(m);  // no upper limit: the database has none either
+    for (let m = s + 45; m <= 24 * 60; m += 15) ends.push(m);      // up to midnight (24:00 = 00:00 next day)
     end.innerHTML = ends.map(m => `<option value="${hhmm(m)}">${hhmm(m)}</option>`).join('');
     end.value = hhmm(ends.includes(s + 60) ? s + 60 : ends[0]);
   }
@@ -47,7 +47,7 @@
     const isToday = (window.App.state.date || todayIso()) === todayIso();
     const first = isToday ? Math.ceil((now.getHours() * 60 + now.getMinutes() + leadMin()) / 15) * 15 : 0;
     const starts = [];
-    for (let m = Math.max(first, 7 * 60); m <= 22 * 60; m += 15) starts.push(m);
+    for (let m = first; m <= 24 * 60 - 45; m += 15) starts.push(m);  // any time of day; at least 45 min before midnight
     const keep = start.value;                              // keep the chosen time when another day still has it
     start.innerHTML = starts.map(m => `<option value="${hhmm(m)}">${hhmm(m)}</option>`).join('');
     // First fill: booking.html?…&start=14:00&end=15:00 (from an availability alert) chooses that time.
