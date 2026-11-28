@@ -64,6 +64,8 @@
   const editId = window.App.state.edit;
   if (editId) {
     confirmBtn.textContent = 'Save changes';
+    const joinChoice = $('join-choice');
+    if (joinChoice) joinChoice.style.display = 'none';     // "Who can join?" is chosen once, when booking
     let prefilled = false;
     window.App.afterRender.push(data => {
       if (prefilled || !data.editing || window.APP_CONFIG.useStubs) return;
@@ -81,6 +83,7 @@
     const room = (window.App.data && window.App.data.room && window.App.data.room.id) || window.App.state.room;
     const booking = { room, date: window.App.state.date || todayIso(), start: optionText(start), end: optionText(end) };
     confirmBtn.disabled = true;
+    let joinNote = '';
     try {
       if (editId) {
         await window.Api.updateBooking({ ...booking, id: editId });
@@ -88,13 +91,19 @@
         undo.style.display = 'none';                       // nothing to undo for a change; edit again instead
       } else {
         saved = await window.Api.createBooking(booking);
+        // "Who can join?": the booking is private by default; open it only when the booker chose so (js/join.js).
+        const openChoice = document.querySelector('input[name="join-choice"][value="open"]');
+        if (window.Join && openChoice && openChoice.checked) {
+          try { await window.Join.setBookingOpen(saved, true); }
+          catch (err) { console.error('Could not open the booking for join requests:', err); joinNote = ' Join requests could not be turned on.'; }
+        }
         // Undo = cancel, and the database allows that only 60+ min before start. Offer it only when it can work.
         const lockMin = window.App.data && window.App.data.day && window.App.data.day.lockMin;
         const minToStart = (new Date(`${booking.date}T${booking.start}:00`) - Date.now()) / 60000;
         const canUndo = !lockMin || Number.isNaN(minToStart) || minToStart >= lockMin;  // stubs: no lock info, keep Undo
-        showToast(true, canUndo
+        showToast(true, (canUndo
           ? `Booking confirmed: ${booking.room}, ${booking.start}–${booking.end}`
-          : `Booking confirmed: ${booking.room}, ${booking.start}–${booking.end}. It starts in less than ${lockMin} min, so it can no longer be cancelled.`);
+          : `Booking confirmed: ${booking.room}, ${booking.start}–${booking.end}. It starts in less than ${lockMin} min, so it can no longer be cancelled.`) + joinNote);
         if (!canUndo) { undo.style.display = 'none'; saved = null; }
       }
     } catch (err) {

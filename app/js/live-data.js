@@ -206,6 +206,7 @@
   }
 
   window.LiveData = {
+    rest, // Supabase REST call with the database's error message; also used by js/join.js
     async getPageData(page, params = {}) {
       if (page === 'booking') return bookingPage(params);
       if (page === 'my-bookings') return myBookingsPage();
