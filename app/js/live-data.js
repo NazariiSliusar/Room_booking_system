@@ -44,7 +44,7 @@
       rest('buildings?select=id,name&order=id'),
       rest('floors?select=id,building_id,number,name,is_default&order=sort_order'),
       rest('rooms?select=id,floor_id,name,type,capacity'),
-      rest('v_room_status?select=room_id,status,people_count,releases_in_sec,empty_for_sec,noise_db,voice,noise_level,noise_scale'),
+      rest('v_room_status?select=room_id,status,people_count,releases_in_sec,empty_for_sec,noise_db,voice,noise_level,noise_scale,camera'),
       rest(`bookings?select=id,room_id,user_id,title,start_at,end_at&status=eq.active&start_at=lt.${enc(to)}&end_at=gt.${enc(from)}&order=start_at`),
       rest('settings?select=key,value'),
     ]);
@@ -79,6 +79,8 @@
       // sound, classified on the board: too_loud | noisy | quiet | empty (null: no microphone data)
       noiseLevel: st.noise_level || undefined, noiseDb: st.noise_db ?? undefined, voice: !!st.voice,
       noiseScale: st.noise_scale ?? undefined, noiseLabel: noiseLabel(st.noise_scale, people),
+      camera: st.camera || undefined,
+      cameraLabel: st.camera === 'active' ? 'Camera active' : st.camera === 'asleep' ? 'Camera asleep · wakes on sound or card' : undefined,
       booking, summary: `${id}, ${statusLabel}, ${people} people${st.noise_scale ? `, noise ${st.noise_scale}/5` : ''}. ${booking}`,
       // startMin / endMin: minutes from the start of the shown day (timeline positions)
       bookings: mine.map(b => ({
@@ -164,7 +166,7 @@
     const now = Date.now();
     const [mine, status, lockRow] = await Promise.all([
       rest(`bookings?select=id,room_id,title,start_at,end_at,status,ended_at&user_id=eq.${enc(user)}&order=start_at`),
-      rest('v_room_status?select=room_id,status,people_count,releases_in_sec,empty_for_sec,noise_db,voice,noise_level,noise_scale'),
+      rest('v_room_status?select=room_id,status,people_count,releases_in_sec,empty_for_sec,noise_db,voice,noise_level,noise_scale,camera'),
       rest('settings?select=value&key=eq.edit_lock_min'),
     ]);
     const lockMin = lockRow[0] ? lockRow[0].value : 60;
