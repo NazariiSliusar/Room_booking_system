@@ -278,6 +278,29 @@
               </div>
               <p class="text-text-secondary text-sm font-medium mt-2">People now</p>
               <p class="text-text-secondary text-xs mt-1 text-center max-w-[200px]">count from on-device camera</p>
+              <p id="panel-camera" class="cam-state mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold" title="Presence sensor with a camera and a microphone. Everything is processed on the device: images and audio never leave it. Only the head count, noise level and camera state are shared. The camera sleeps when nothing happens and wakes on sound, a card scan or a person.">
+                <span class="cam-dot" aria-hidden="true"></span><span data-field="selected.cameraLabel">-Camera active</span>
+              </p>
+              <p class="mt-2 flex items-center gap-1 text-[11px] text-text-secondary text-center">
+                <iconify-icon icon="lucide:shield-check"></iconify-icon>Images never leave the device
+              </p>
+            </div>
+
+            <div id="panel-noise" class="noise-card mt-4 rounded-lg border border-border bg-white p-4" title="Sound level measured on the board. No audio leaves the board, only the level.">
+              <div class="flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Noise level</p>
+                  <p class="mt-0.5 flex items-baseline gap-2">
+                    <span class="noise-label text-xl font-semibold" data-field="selected.noiseLabel">-Quiet</span>
+                    <span class="text-sm font-semibold text-text-secondary tabular-nums"><span data-field="selected.noiseScale">-1</span>/5</span>
+                  </p>
+                </div>
+                <div class="noise-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="mt-3 flex items-center justify-between gap-2 text-xs text-text-secondary">
+                <span class="tabular-nums"><span data-field="selected.noiseDb">-1</span> dB &middot; measured on the board</span>
+                <span class="noise-voice items-center gap-1 rounded-full px-2 py-0.5 font-semibold" data-voice><iconify-icon icon="lucide:mic"></iconify-icon>Talking</span>
+              </div>
             </div>
 
             <div id="panel-ghost" class="mt-6 bg-amber-50 border border-status-ghost/20 rounded-lg p-4">

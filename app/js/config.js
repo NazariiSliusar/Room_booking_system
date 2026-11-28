@@ -15,9 +15,12 @@ window.APP_CONFIG = {
   // No login yet: bookings are made and listed as this demo user (users.id in the database).
   demoUserId: 1,
 
-  // Which database room fills which designed room on a page, in page order (the HTML has fixed rows / map rooms).
+  // Floor the timeline shows first (floors.id). Same floor as the map, so both show the same rooms.
+  defaultFloorId: 'Z.3',
+
+  // Map and list have fixed designed rooms: which database room fills which one, in page order.
+  // (The timeline builds one row per room of the chosen floor.)
   roomSlots: {
-    timeline: ['B3.2.101', 'B3.2.102', 'B3.2.104', 'B3.2.110'],
     map: ['Z.3.04c', 'Z.3.04b', 'Z.3.04d', 'Z.3.04a', 'Z.3.02b', 'Z.3.03', 'Z.3.01c', 'Z.3.01a', 'Z.3.01b', 'Z.3.LS'],
     list: ['Z.3.03', 'Z.3.04b', 'Z.3.01a', 'Z.3.LS', 'Z.3.04d', 'Z.3.01b', 'Z.3.04c', 'Z.3.04a', 'Z.3.01c', 'Z.3.02b'],
   },

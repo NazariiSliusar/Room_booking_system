@@ -149,6 +149,30 @@
     if (visible) line.style.left = pos(day.nowMin);
   }
 
+  // Timeline rows: one per room of the chosen floor, made from the first designed row.
+  // Rebuilt only when the list of rooms changes, so the 5-second refresh does not redraw them.
+  const firstRow = page === 'timeline' ? document.querySelector('[data-room="rooms.0"]') : null;
+  const rowsBox = firstRow && firstRow.parentElement;
+  const rowTemplate = firstRow && firstRow.cloneNode(true);
+  let rowsKey = null;
+  function buildRows(data) {
+    if (!rowsBox || !Array.isArray(data.rooms)) return;
+    const key = data.rooms.map(r => r && r.id).join('|');
+    if (key === rowsKey) return;
+    rowsKey = key;
+    rowsBox.replaceChildren(...data.rooms.map((r, i) => {
+      const row = rowTemplate.cloneNode(true);
+      row.dataset.room = `rooms.${i}`;
+      row.classList.remove('is-selected');
+      for (const f of row.querySelectorAll('[data-field]')) f.dataset.field = f.dataset.field.replace(/^rooms\.\d+\./, `rooms.${i}.`);
+      for (const b of row.querySelectorAll('.tl-block')) b.remove();
+      return row;
+    }));
+    if (!data.rooms.length) rowsBox.append(el('p', 'p-6 text-sm text-text-secondary', 'No rooms on this floor yet. Choose another floor.'));
+  }
+  App.beforeRender = App.beforeRender || [];
+  App.beforeRender.push(buildRows);
+
   let scrolled = false;
   function paintTimeline(data) {
     const day = data.day;
@@ -213,8 +237,62 @@
   }
   setInterval(tick, 1000);
 
+  // ---------------------------------------------------------------- 4. noise meter (1-5) in the room panel
+  // colour per step: 1 silent .. 5 too loud
+  const NOISE_COLOR = { 1: '#2E9E5B', 2: '#7CB342', 3: '#E0A800', 4: '#F07B2B', 5: '#E04848' };
+  const noiseCss = document.createElement('style');
+  noiseCss.textContent = `
+    .noise-card { --noise: #8A94A3; border-left: 4px solid var(--noise); transition: border-color .4s, background-color .4s; }
+    .noise-card .noise-label { color: var(--noise); transition: color .4s; }
+    .noise-bars { display: flex; align-items: flex-end; gap: 4px; height: 30px; }
+    .noise-bars i { display: block; width: 8px; border-radius: 3px; background: #E3E8EF; transition: background-color .4s, transform .4s; }
+    .noise-bars i:nth-child(1) { height: 8px; } .noise-bars i:nth-child(2) { height: 13px; }
+    .noise-bars i:nth-child(3) { height: 18px; } .noise-bars i:nth-child(4) { height: 24px; }
+    .noise-bars i:nth-child(5) { height: 30px; }
+    .noise-bars i.on { background: var(--noise); }
+    .noise-card[data-scale="5"] .noise-bars i.on { animation: noise-pulse 1.2s ease-in-out infinite; }
+    @keyframes noise-pulse { 50% { transform: scaleY(.85); } }
+    .noise-voice { display: none; color: var(--noise); background: color-mix(in srgb, var(--noise) 12%, white); }
+    .noise-card.talking .noise-voice { display: inline-flex; }
+    .cam-state { background: #EEF1F5; color: #5B6575; }
+    .cam-state .cam-dot { width: 8px; height: 8px; border-radius: 50%; background: #8A94A3; }
+    .cam-state.active { background: color-mix(in srgb, #2E9E5B 12%, white); color: #1E7A45; }
+    .cam-state.active .cam-dot { background: #2E9E5B; box-shadow: 0 0 0 0 rgba(46,158,91,.5); animation: cam-live 1.8s ease-out infinite; }
+    @keyframes cam-live { 70% { box-shadow: 0 0 0 7px rgba(46,158,91,0); } 100% { box-shadow: 0 0 0 0 rgba(46,158,91,0); } }
+    @media (prefers-reduced-motion: reduce) { .noise-card *, .noise-card, .cam-dot { transition: none !important; animation: none !important; } }`;
+  document.head.append(noiseCss);
+
+  function paintNoise(data) {
+    const panel = document.getElementById('panel-noise');
+    if (!panel) return;
+    const sel = data.selected;
+    const scale = sel && Number(sel.noiseScale);
+    const ok = scale >= 1 && scale <= 5;
+    panel.style.display = ok ? '' : 'none';             // no microphone data for this room: hide
+    if (!ok) return;
+    const color = NOISE_COLOR[scale];
+    panel.style.setProperty('--noise', color);
+    panel.style.backgroundColor = `color-mix(in srgb, ${color} 6%, white)`;
+    panel.dataset.scale = String(scale);
+    panel.classList.toggle('talking', !!sel.voice);
+    panel.querySelectorAll('.noise-bars i').forEach((bar, i) => bar.classList.toggle('on', i < scale));
+    panel.setAttribute('aria-label', `Noise ${scale} of 5, ${sel.noiseLabel || ''}, ${sel.noiseDb ?? '?'} dB${sel.voice ? ', people talking' : ''}`);
+  }
+
+  function paintCamera(data) {
+    const pill = document.getElementById('panel-camera');
+    if (!pill) return;
+    const cam = data.selected && data.selected.camera;
+    pill.style.display = cam ? '' : 'none';               // board doesn't report it: hide
+    pill.classList.toggle('active', cam === 'active');
+  }
+
+  App.paintNoise = d => { paintNoise(d); paintCamera(d); };   // select.js repaints it when another room is clicked
+
   App.afterRender.push(data => {
     paintStatus(data);
+    paintNoise(data);
+    paintCamera(data);
     if (page === 'timeline') paintTimeline(data);
     if (page === 'booking') paintPreview(data);
     tick();

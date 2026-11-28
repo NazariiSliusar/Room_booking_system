@@ -39,27 +39,74 @@
     setField('validation.minutes', e - s);
     setField('summary.changeDeadline', hhmm(Math.max(s - 60, 0)));
   }
-  if (!window.APP_CONFIG.useStubs && start && end) {
+  // Start choices for the chosen day: from now (today) or from 07:00 (another day), on the 15-min grid.
+  function fillStarts() {
     const now = new Date();
     const isToday = (window.App.state.date || todayIso()) === todayIso();
     const first = isToday ? Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15 : 0;
     const starts = [];
     for (let m = Math.max(first, 7 * 60); m <= 22 * 60; m += 15) starts.push(m);
+    const keep = start.value;                              // keep the chosen time when another day still has it
     start.innerHTML = starts.map(m => `<option value="${hhmm(m)}">${hhmm(m)}</option>`).join('');
-    // booking.html?…&start=14:00&end=15:00 (from an availability alert): choose that time
+    // First fill: booking.html?…&start=14:00&end=15:00 (from an availability alert) chooses that time.
     const want = window.App.state, isTime = t => /^\d\d:\d\d$/.test(t || '');
-    if (!want.edit && isTime(want.start) && starts.includes(toMin(want.start))) start.value = want.start;
+    const fromLink = !fillStarts.done && !want.edit;
+    fillStarts.done = true;
+    const pick = fromLink && isTime(want.start) ? want.start : keep;
+    if (starts.some(m => hhmm(m) === pick)) start.value = pick;
+    confirmBtn.disabled = !starts.length;
+    confirmBtn.title = starts.length ? '' : 'No more slots today. Choose another day.';
     if (starts.length) {
       fillEnds();
-      if (!want.edit && isTime(want.end) && [...end.options].some(o => o.value === want.end)) end.value = want.end;
+      if (fromLink && isTime(want.end) && [...end.options].some(o => o.value === want.end)) end.value = want.end;
       updateSummary();
-      start.addEventListener('change', () => { fillEnds(); updateSummary(); });
-      end.addEventListener('change', updateSummary);
-    } else {
-      confirmBtn.disabled = true;
-      confirmBtn.title = 'No more slots today. Choose another day.';
     }
   }
+  if (!window.APP_CONFIG.useStubs && start && end) {
+    fillStarts();
+    start.addEventListener('change', () => { fillEnds(); updateSummary(); });
+    end.addEventListener('change', updateSummary);
+  }
+
+  // Date: the box opens the date picker; a new day reloads the page data, so the timeline preview
+  // shows that day's bookings, and the URL keeps the day (reload / share keeps it).
+  const dateInput = $('booking-date');
+  if (dateInput) {
+    dateInput.min = todayIso();                            // bookings can't start in the past
+    dateInput.value = window.App.state.date || todayIso();
+    const box = $('booking-date-box');
+    if (box) box.addEventListener('click', e => {
+      if (e.target !== dateInput && dateInput.showPicker) { e.preventDefault(); try { dateInput.showPicker(); } catch (_) {} }
+    });
+    dateInput.addEventListener('change', () => {
+      const d = dateInput.value;
+      if (!d || d < todayIso()) { dateInput.value = window.App.state.date || todayIso(); return; }
+      window.App.state.date = d;
+      const q = new URLSearchParams(location.search);
+      q.set('date', d);
+      history.replaceState(null, '', `${location.pathname}?${q}`);
+      if (!window.APP_CONFIG.useStubs) fillStarts();
+      setField('summary.date', new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }));
+      window.App.load();                                   // new day's bookings -> timeline preview (live-view.js)
+    });
+  }
+
+  // Room status badge: colour and icon follow the status (it was always green).
+  const BADGE = {
+    free: ['lucide:check-circle', 'bg-green-50 text-status-free border-status-free/20'],
+    reserved: ['lucide:calendar-clock', 'bg-status-reserved/10 text-[#553C9E] border-status-reserved/30'],
+    occupied: ['lucide:users', 'bg-status-occupied/10 text-[#B53535] border-status-occupied/30'],
+    ghost: ['lucide:hourglass', 'bg-status-ghost/15 text-[#8A6400] border-status-ghost/40'],
+    offline: ['lucide:wifi-off', 'bg-[#EEF1F5] text-text-secondary border-[#8A94A3]/40'],
+  };
+  window.App.afterRender.push(data => {
+    const badge = $('booking-room-status');
+    const b = data.room && BADGE[data.room.status];
+    if (!badge || !b) return;
+    badge.className = `flex items-center gap-2 px-2.5 py-1 border rounded-sm font-semibold text-xs ${b[1]}`;
+    const i = badge.querySelector('iconify-icon');
+    if (i) i.setAttribute('icon', b[0]);
+  });
 
   // ---- Is the chosen time taken? (js/alerts.js: "Notify me when this time is free") ----
   // Checked here against the bookings on the page (refreshed every 5 s) for a quick answer; the database checks again on Confirm.

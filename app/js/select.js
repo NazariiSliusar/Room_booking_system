@@ -67,8 +67,11 @@
       id: pick(r.id ?? r.room), type: pick(r.type), floor: pick(r.floor), statusLabel: pick(r.statusLabel),
       people: pick(r.people), releasesIn: pick(r.releasesIn), emptyMinutes: pick(r.emptyMinutes),
       releasesAt: r.releasesAt, releaseTotalSec: r.releaseTotalSec, // live countdown (live-view.js)
+      noiseLevel: r.noiseLevel, noiseDb: r.noiseDb, noiseLabel: r.noiseLabel, voice: r.voice, // noise panel (live-view.js)
+      noiseScale: r.noiseScale, camera: r.camera, cameraLabel: r.cameraLabel,
     };
     App.render(App.data);
+    if (App.paintNoise) App.paintNoise(App.data);
 
     const badge = document.getElementById('panel-status');
     const st = STATUS[r.status];
