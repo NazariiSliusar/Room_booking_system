@@ -1,6 +1,6 @@
 // My bookings, live mode: cards built from the user's bookings, with working actions.
 // - Edit: opens the booking page with the current times (allowed 60+ min before start)
-// - Cancel: cancels a booking that has not started (60+ min before start)
+// - Cancel: cancels a booking that has not started, at any time (time changes stay locked 60 min before start)
 // - Release room now: ends a running booking early, so the room is free for others
 // - I'm on my way: hides the "will be released" warning; the rule does not change (the camera must see someone in time)
 // With stubs the designed cards stay as they are.
@@ -107,8 +107,8 @@
     } else if (b.canChange) {
       actions.append(editLink(b), button(SECONDARY, 'lucide:x', 'Cancel', btn => cancel(b, btn)));
     } else {
-      const why = `Changes are locked less than ${b.lockMin} min before start`;
-      actions.append(button(DISABLED, 'lucide:lock', 'Edit', null, why), button(DISABLED, 'lucide:lock', 'Cancel', null, why));
+      const why = `Time changes are locked less than ${b.lockMin} min before start`;
+      actions.append(button(DISABLED, 'lucide:lock', 'Edit', null, why), button(SECONDARY, 'lucide:x', 'Cancel', btn => cancel(b, btn)));
     }
     row.append(left, actions);
     c.append(row);
@@ -124,7 +124,7 @@
       c.append(warn);
     } else if (!b.started && !b.canChange) {
       const note = el('p', 'mt-3 text-sm text-text-secondary flex items-center gap-2');
-      note.append(icon('lucide:lock'), document.createTextNode(`Changes are locked less than ${b.lockMin} min before start (starts in ${b.startsInMinutes} min).`));
+      note.append(icon('lucide:lock'), document.createTextNode(`Time changes are locked less than ${b.lockMin} min before start (starts in ${b.startsInMinutes} min). You can still cancel.`));
       c.append(note);
     }
     return c;
@@ -184,8 +184,8 @@
     if (second) {
       const started = b.started;
       second.replaceChildren(icon(started ? 'lucide:log-out' : 'lucide:x'), document.createTextNode(started ? 'Release room now' : 'Cancel booking'));
-      second.disabled = !started && !b.canChange;
-      second.title = second.disabled ? `Changes are locked less than ${b.lockMin} min before start` : '';
+      second.disabled = false;                              // cancel / release: allowed at any time
+      second.title = '';
       second.classList.toggle('opacity-50', second.disabled);
       second.classList.toggle('cursor-not-allowed', second.disabled);
       second.onclick = () => (started ? release(b, second) : cancel(b, second));

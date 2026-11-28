@@ -4,4 +4,6 @@
 3. Free and no people: room free.
 - Minimum booking length: 45 min, slots on a 15 min grid.
 - Booking must not leave a gap shorter than 45 min next to another booking.
-- Changes allowed only if start - now >= 60 min.
+- A booking must be made at least 30 min before it starts (`settings.min_lead_min`).
+- Time changes (Edit) allowed only if start - now >= 60 min.
+- Cancelling is allowed at any time.
