@@ -346,6 +346,12 @@
               </div>
               <p class="text-text-secondary text-sm font-medium mt-2">People now</p>
               <p class="text-text-secondary text-xs mt-1 text-center max-w-[200px]">count from on-device camera</p>
+              <p id="panel-camera" class="cam-state mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold" title="Presence sensor with a camera and a microphone. Everything is processed on the device: images and audio never leave it. Only the head count, noise level and camera state are shared. The camera sleeps when nothing happens and wakes on sound, a card scan or a person.">
+                <span class="cam-dot" aria-hidden="true"></span><span data-field="selected.cameraLabel">-Camera active</span>
+              </p>
+              <p class="mt-2 flex items-center gap-1 text-[11px] text-text-secondary text-center">
+                <iconify-icon icon="lucide:shield-check"></iconify-icon>Images never leave the device
+              </p>
             </div>
 
             <div id="panel-noise" class="noise-card mt-4 rounded-lg border border-border bg-white p-4" title="Sound level measured on the board. No audio leaves the board, only the level.">
