@@ -115,7 +115,9 @@
   App.afterRender.push(data => {
     const rooms = [...document.querySelectorAll('[data-room]')];
     const byId = id => id != null && rooms.find(el => idOf(el) === id);
-    const target = byId(App.state.room) || byId(shownId) || byId((data.selected || {}).id);
+    let target = byId(App.state.room) || byId(shownId) || byId((data.selected || {}).id);
+    // the capacity filter (filters.js) hides rooms that are too small: never keep one of those selected
+    if (target && target.dataset.capacityHidden) target = rooms.find(el => !el.dataset.capacityHidden) || target;
     if (target) shownId = idOf(target);
     show(target || null);
   });
