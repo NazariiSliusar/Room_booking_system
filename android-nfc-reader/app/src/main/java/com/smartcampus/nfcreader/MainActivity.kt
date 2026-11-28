@@ -31,8 +31,10 @@ class MainActivity : AppCompatActivity() {
     private val http = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .writeTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .callTimeout(10, TimeUnit.SECONDS)
+        // The board waits up to 10 s for the camera to see the person who scanned,
+        // so the answer can take a bit longer than that.
+        .readTimeout(20, TimeUnit.SECONDS)
+        .callTimeout(25, TimeUnit.SECONDS)
         .build()
     companion object {
         private val executor = Executors.newSingleThreadExecutor()
@@ -188,7 +190,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        setStatus("Sending NFC scan...", true)
+        setStatus("Card read. Waiting for the board to confirm entry (up to 10 s)...", true)
         val payload = JSONObject()
             .put("card_uid", uid)
             .put("reader_id", id)
