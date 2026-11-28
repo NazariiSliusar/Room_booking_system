@@ -36,6 +36,7 @@
       // Keep what is on screen; the stub values stay visible until the backend answers.
       console.error(`Could not load data for "${page}":`, err);
     }
+    if (id === latest) document.body.classList.add('ready'); // css/*.css hides the page until now, so stub values never flash
   };
 
   App.load();
