@@ -280,6 +280,15 @@
               <p class="text-text-secondary text-xs mt-1 text-center max-w-[200px]">count from on-device camera</p>
             </div>
 
+            <div id="panel-noise" class="mt-4 rounded-lg border p-4 flex items-center gap-3" title="Sound level measured on the board. No audio leaves the board, only the level.">
+              <iconify-icon icon="lucide:volume-1" class="text-2xl"></iconify-icon>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold" data-field="selected.noiseLabel">-Quiet</p>
+                <p class="text-xs text-text-secondary tabular-nums"><span data-field="selected.noiseDb">-1</span> dB &middot; measured on the board</p>
+              </div>
+              <span class="text-xs font-semibold flex items-center gap-1" data-voice><iconify-icon icon="lucide:mic"></iconify-icon>Talking</span>
+            </div>
+
             <div id="panel-ghost" class="mt-6 bg-amber-50 border border-status-ghost/20 rounded-lg p-4">
               <div class="flex items-center justify-between mb-2">
                 <h3 class="font-semibold text-amber-900 text-sm">Auto-release in <span data-field="selected.releasesIn">-12:40</span></h3>
