@@ -1,6 +1,6 @@
 // Loads the page data and fills the page: every element with data-field="a.b.0.c" gets that value as its text,
 // every element with data-aria-field gets it as aria-label. Fields missing in the data keep their stub text.
-// Other scripts (filters.js) add App.state (sent with the request) and App.afterRender hooks.
+// Other scripts (filters.js) add App.state (sent with the request), App.beforeRender and App.afterRender hooks.
 (function () {
   const App = (window.App = window.App || {});
   // Pages without filters.js (booking, my bookings) send their URL parameters, e.g. booking.html?room=Z.3.03.
@@ -29,6 +29,7 @@
       const data = await window.Api.getPageData(page, App.state);
       if (id !== latest) return;
       App.data = data;
+      for (const hook of App.beforeRender || []) hook(data); // e.g. live-view.js adds timeline rows before they are filled
       render(data);
       for (const hook of App.afterRender) hook(data);
     } catch (err) {

@@ -1,5 +1,6 @@
 // Live data from Supabase (REST), returned in the same shape as stub-data.js, so the pages do not change.
-// Which database room fills which designed row/room on a page: config.js -> roomSlots.
+// Map and list: which database room fills which designed room/row is set in config.js -> roomSlots.
+// Timeline: one row per room of the chosen floor.
 (function () {
   const TZ = 'Europe/Vienna';
   const LABEL = { free: 'Free', reserved: 'Reserved', occupied: 'Occupied', ghost: 'Ghost', offline: 'Offline' };
@@ -80,9 +81,9 @@
     };
   }
 
-  function filters(c, slots) {
+  function filters(c, slots, chosenFloor) {
     const first = c.rooms[slots[0]];
-    const floor = first ? c.floorById[first.floor_id] : c.floors.find(f => f.is_default);
+    const floor = chosenFloor || (first ? c.floorById[first.floor_id] : c.floors.find(f => f.is_default));
     return {
       buildings: c.buildings.map(b => ({ id: b.id, name: b.name, floors: c.floors.filter(f => f.building_id === b.id).map(f => f.number) })),
       defaultBuilding: floor && floor.building_id,
@@ -106,11 +107,23 @@
 
   const pickSelected = (rooms, id) => rooms.find(v => v && v.id === id) || rooms.find(v => v && v.status === 'ghost') || rooms.find(Boolean);
 
+  // Timeline: every room of the chosen floor (building + floor from the URL, else config.defaultFloorId), sorted by id.
+  function floorRooms(c, params) {
+    const floor = c.floors.find(f => f.building_id === params.building && String(f.number) === String(params.floor))
+      || c.floorById[cfg().defaultFloorId] || c.floors.find(f => f.is_default);
+    const ids = Object.keys(c.rooms).filter(id => floor && c.rooms[id].floor_id === floor.id)
+      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    return { floor, ids };
+  }
+
   async function roomsPage(page, params) {
-    const slots = cfg().roomSlots[page] || [];
     const c = await load(params.date || todayIso());
+    // map and list have fixed designed rooms (config.roomSlots); the timeline builds its rows from the floor
+    const chosen = page === 'timeline' ? floorRooms(c, params) : null;
+    const slots = chosen ? chosen.ids : cfg().roomSlots[page] || [];
     const rooms = slots.map(id => roomView(c, id));
-    const data = { filters: filters(c, slots), now: { time: time(Date.now()) }, selected: pickSelected(rooms, params.room), day: dayInfo(c) };
+    const data = { filters: filters(c, slots, chosen && chosen.floor), now: { time: time(Date.now()) },
+                   selected: pickSelected(rooms, params.room), day: dayInfo(c) };
     if (page === 'list') data.rows = rooms; else data.rooms = rooms;
     if (page !== 'timeline') data.floor = floorInfo(c, rooms, slots);
     return data;

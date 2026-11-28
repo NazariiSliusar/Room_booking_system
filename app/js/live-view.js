@@ -149,6 +149,30 @@
     if (visible) line.style.left = pos(day.nowMin);
   }
 
+  // Timeline rows: one per room of the chosen floor, made from the first designed row.
+  // Rebuilt only when the list of rooms changes, so the 5-second refresh does not redraw them.
+  const firstRow = page === 'timeline' ? document.querySelector('[data-room="rooms.0"]') : null;
+  const rowsBox = firstRow && firstRow.parentElement;
+  const rowTemplate = firstRow && firstRow.cloneNode(true);
+  let rowsKey = null;
+  function buildRows(data) {
+    if (!rowsBox || !Array.isArray(data.rooms)) return;
+    const key = data.rooms.map(r => r && r.id).join('|');
+    if (key === rowsKey) return;
+    rowsKey = key;
+    rowsBox.replaceChildren(...data.rooms.map((r, i) => {
+      const row = rowTemplate.cloneNode(true);
+      row.dataset.room = `rooms.${i}`;
+      row.classList.remove('is-selected');
+      for (const f of row.querySelectorAll('[data-field]')) f.dataset.field = f.dataset.field.replace(/^rooms\.\d+\./, `rooms.${i}.`);
+      for (const b of row.querySelectorAll('.tl-block')) b.remove();
+      return row;
+    }));
+    if (!data.rooms.length) rowsBox.append(el('p', 'p-6 text-sm text-text-secondary', 'No rooms on this floor yet. Choose another floor.'));
+  }
+  App.beforeRender = App.beforeRender || [];
+  App.beforeRender.push(buildRows);
+
   let scrolled = false;
   function paintTimeline(data) {
     const day = data.day;
