@@ -10,6 +10,8 @@ html { background-color: #F5F7FA; }
 .hatch-pattern { background-color: #EEF1F5; background-image: repeating-linear-gradient(45deg, #8A94A3 0, #8A94A3 2px, transparent 2px, transparent 7px); }
 .timeline-bg { background-image: linear-gradient(to right, #D9DFE7 1px, transparent 1px); background-size: 8.333% 100%; }
 .timeline-ticks { background-image: linear-gradient(to right, rgba(217, 223, 231, 0.3) 1px, transparent 1px); background-size: 2.0833% 100%; }
+/* Until bind.js has the first data, show only the sidebar: the designed stub values must not flash. */
+body:not(.ready) > div > :not(aside) { visibility: hidden; }
 
 /* Pop-up notification after "Confirm booking" (booking.js showToast) */
 .booking-toast {

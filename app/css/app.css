@@ -47,3 +47,5 @@ header { view-transition-name: top-bar; }
 .s-free { color: #157A45; } .s-reserved { color: #553C9E; } .s-occupied { color: #B53535; } .s-ghost { color: #8A6400; } .s-offline { color: #5B6675; }
 .legend-core { background: repeating-linear-gradient(45deg, #D9DFE7 0 2px, #F5F7FA 2px 6px); border: 1px solid #D9DFE7; }
 .legend-offline { background: repeating-linear-gradient(-45deg, #B5BDC8 0 2px, #EEF1F5 2px 6px); border: 1px dashed #8A94A3; }
+/* Until bind.js has the first data, show only the sidebar: the designed stub values must not flash. */
+body:not(.ready) > div > :not(aside) { visibility: hidden; }
