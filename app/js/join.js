@@ -1,18 +1,27 @@
 /* Join requests (database: backend/supabase/migrations/20261128000700_join_requests.sql). Needs js/live-data.js.
    - window.Join: calls to the database, used by booking.js, the room panel below and room-screen.js.
    - Room panel (Timeline, Map, List): "Request to join" card for the selected room, and the answer to your request.
-   Testing with two students: add ?user=2 to the address once; that tab then acts as demo user 2. */
+   Every browser gets its own guest user; ?user=2 in the address makes that tab demo user 2. */
 (function () {
   const cfg = window.APP_CONFIG;
 
-  // Demo users (no login yet): ?user=<id> switches this browser tab to another demo user until the tab is closed.
+  // Users (no login yet): ?user=<id> switches this browser tab to that user until the tab is closed.
+  // Otherwise every browser gets its own guest from the database on its first visit (rpc claim_guest).
   try {
+    const use = id => {
+      if (!(Number(id) > 0) || Number(id) === cfg.demoUserId) return;
+      cfg.demoUserId = Number(id);
+      if (window.App && window.App.load) window.App.load();   // bind.js already loaded as the config.js user: reload as this one
+    };
     const fromUrl = new URLSearchParams(location.search).get('user');
     if (fromUrl) sessionStorage.setItem('demoUserId', fromUrl);
-    const saved = sessionStorage.getItem('demoUserId');
-    if (saved && Number(saved) > 0 && Number(saved) !== cfg.demoUserId) {
-      cfg.demoUserId = Number(saved);
-      if (window.App && window.App.load) window.App.load();   // bind.js already loaded as the config.js user: reload as this one
+    const tabUser = sessionStorage.getItem('demoUserId'), guest = localStorage.getItem('guestUserId');
+    if (tabUser) use(tabUser);
+    else if (guest) use(guest);
+    else if (!cfg.useStubs && document.body.dataset.page !== 'room-screen') {   // the wall screen books nothing
+      window.LiveData.rest('rpc/claim_guest', {})
+        .then(id => { localStorage.setItem('guestUserId', id); use(id); })
+        .catch(err => console.error('Guest user:', err));   // e.g. migration not applied yet: stay the config.js user
     }
   } catch { /* storage blocked: keep config.js user */ }
 
