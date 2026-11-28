@@ -1,70 +1,135 @@
 # Smart Campus Room Assistant
 
-Hackathon project for the Infineon **PSOC™ Edge E84** challenge (University of Klagenfurt).
-An interactive room assistant for shared campus rooms: find a free room, stop
-**ghost bookings**, and keep track of **lost items**.
+Booking for shared campus study rooms, built for the Infineon **PSOC™ Edge E84** hackathon challenge
+(University of Klagenfurt). An occupancy sensor releases **ghost bookings**: a booked room that stays empty for
+45 minutes becomes free again. Static website (HTML + JS, no build step) on a Supabase (PostgreSQL) database.
 
-- **Ghost booking killer.** A booked room that stays empty for 45 minutes is released automatically.
-- **Sensing on the board.** The camera counts people and the microphone measures noise and voice,
-  all on the device. Only numbers leave the board, never images or audio. The camera sleeps when
-  nothing happens.
-- **NFC check-in.** A student card is scanned at the door, the board confirms with its camera
-  that someone came in, and only then is the entry recorded.
-- **Website.** Live map, list and timeline, booking with a session name, “only us” or “others can
-  ask to join”, availability alerts, lost & found, and a room screen for the wall display.
+**Contents:** [Features](#key-features) · [How it works](#how-it-works) · [Structure](#project-structure) ·
+[Getting started](#getting-started) · [Testing](#testing) · [Booking rules](#booking-rules) ·
+[Hardware](#hardware-and-data-flow) · [Privacy](#security-and-privacy) · [Status](#limitations--project-status) ·
+[Troubleshooting](#troubleshooting) · [Docs](#documentation-and-contribution)
 
+## Project overview
+
+The website reads and writes the Supabase project in `app/js/config.js` (`useStubs: false`). All booking rules
+are enforced in the database. Sensors (a simulator, an ESP32 demo, the PSOC board) send only numbers.
+There is no login: demo users only.
+
+## Key features
+
+- **Live status** on timeline (`index.html`), map and list: `free`, `reserved`, `occupied`, `ghost`, `offline`,
+  people count, noise level 1–5, camera active/asleep. Refresh every 5 s.
+- **Booking** with title and "Only us" / "Others can ask to join"; **My bookings** with Edit, Cancel, "Release room now".
+- **Automatic release** of no-show bookings (see [Booking rules](#booking-rules)).
+- **Join requests:** a student asks to join an open booking; the room screen `room-screen.html?room=<id>`
+  (small display at the door, not in the main menu) shows **Accept / Decline**. Requests expire after 15 min.
+- **Availability alerts** (`app/js/alerts.js`): "Notify me when this time is free" → one in-app notification.
+  Email addresses are stored, but emails are **not sent** yet.
+- **Lost & found** per room (`app/js/lost-items.js`): short description, "Returned".
+- **"Questions? / Contact us"** card in the sidebar (`app/js/contacts.js`).
+- **Demo users:** add `?user=2` to a page address to act as demo user 2 in that tab.
+
+## How it works
+
+Sensor → `rpc/ingest_board` (every ~5 s) → database updates the room state and runs `run_booking_jobs()`
+(also every 15 s via pg_cron) → website reads views and changes data only through RPC functions.
+
+```mermaid
+flowchart LR
+  SIM["Simulator<br/>cp_sim + bridge"] -->|ingest_board| DB
+  ESP["ESP32 + laptop detector"] -->|ingest_board| DB
+  PHONE["Android NFC app"] --> GW["NFC gateway<br/>(board confirms)"] -->|record_nfc_scan| DB
+  DB[("Supabase")] <-->|REST| WEB["Website + room screen"]
 ```
- camera + mic ─► board (PSOC Edge E84 / ESP32) ─► Supabase (rules, history) ─► website / room screen
- student card ─► NFC reader (phone) ─► board confirms with camera ─┘
-```
 
-## Repository layout
+## Project structure
 
-| Folder | What it is |
+| Path | What |
 |---|---|
-| [`app/`](app) | Website (plain HTML + Tailwind CDN + vanilla JS), no build step |
-| `app/*.html` | Pages: `index` (timeline), `map`, `list`, `booking`, `my-bookings`, `room-screen` |
-| `app/css/` | Styles: `app.css` (shared), `booking.css`, `room-panel.css` (selection, noise, camera), `lost-items.css`, `room-screen.css` |
-| `app/js/` | One file per feature: `live-data.js` (Supabase → page data), `bind.js` (fills `data-field`), `live-view.js` (status colours, timeline, noise/camera), `select.js`, `filters.js`, `booking.js`, `my-bookings.js`, `join.js`, `alerts.js`, `lost-items.js`, `room-screen.js`, `contacts.js` |
-| `app/js/config.js` | Supabase URL + public key, demo user, which rooms fill which designed slots |
-| `app/js/tailwind-config.js` | Design tokens (colours, fonts, spacing), shared by all pages |
-| [`backend/supabase/migrations/`](backend/supabase/migrations) | Database: tables, booking rules (triggers), status view, API functions, access rules, in order |
-| `backend/tests/` | Database tests (Node, PGlite) |
-| [`firmware/person-count/`](firmware/person-count) | PSOC Edge E84 code in C: people count, noise level, NFC entry, camera duty cycle, plus the bridge, gateway and simulator ([docs](firmware/person-count/docs)) |
-| [`ESP32/`](ESP32) | ESP32 board path: firmware, PC detector, frame sender, NFC proxy ([plan](ESP32/docs/plan.md)) |
-| [`android-nfc-reader/`](android-nfc-reader) | Android app that reads student cards (NFC) |
-| [`simulator/`](simulator) | How to run simulated sensors without hardware |
-| [`docs/`](docs) | [Booking rules](docs/booking-rules.md), [database](docs/database.md), [API contract](docs/api-contract.md) |
+| [`app/`](app) | Website; settings in `app/js/config.js` |
+| [`backend/supabase/migrations/`](backend/supabase/migrations) | Schema, rules, RPC functions (apply in order); demo data in `seed.sql` |
+| [`backend/tests/`](backend/tests) | Database tests (Node + PGlite) |
+| [`firmware/person-count/`](firmware/person-count) | Sensor code in C, simulator, Python bridges, PSOC port template |
+| [`ESP32/`](ESP32) | ESP32 sketch, people detector, webcam sender, NFC proxy |
+| [`android-nfc-reader/`](android-nfc-reader) | Android app that reads a student card UID |
+| [`docs/`](docs) | Database, booking rules, API contract |
 
-## Run it
+Stack: HTML, vanilla JS, Tailwind CDN · Supabase (PostgreSQL, PostgREST, pg_cron) · C11 · Python 3 ·
+Arduino (ESP32) · Kotlin (Android).
 
-**Website.** It talks to the Supabase project in `app/js/config.js`.
+## Getting started
+
+**Website** (from the repository root), then open http://127.0.0.1:8000/index.html:
+
 ```bash
-cd app && python3 -m http.server 8765
+python -m http.server 8000 --bind 127.0.0.1 --directory app
 ```
-Then open http://localhost:8765/map.html.
 
-**Database changes.** Apply new files from `backend/supabase/migrations/` in order (Supabase SQL
-Editor, or `supabase db push`). Every file has a unique, increasing version number.
+Set `useStubs: true` in `app/js/config.js` to see design stubs without the database.
 
-**Sensors without hardware.** The same C code as the board, see [`simulator/`](simulator):
+**Database:** apply new files from `backend/supabase/migrations/` in order (Supabase SQL Editor, or the command
+below), then `seed.sql` for demo data. Local setup: [docs/database.md](docs/database.md).
+
 ```bash
-cd firmware/person-count && make
-export SUPABASE_KEY='sb_publishable_…'      # the public key from app/js/config.js
-python3 bridge/board_gateway.py --supabase https://<project>.supabase.co --room Z-3-03
+supabase db push --workdir backend
 ```
-Type `SIM 1`, `SIM 0` (people), `NOISE 65`, `VOICE 1` (sound). The website follows within seconds.
 
-**Tests.**
-```bash
-cd firmware/person-count && make test
-```
+**Sensors without hardware:** see [simulator/README.md](simulator/README.md). Use the publishable key in
+`app/js/config.js` as `SUPABASE_KEY`.
+
+## Testing
+
 ```bash
 cd backend && npm install && npm test
 ```
 
-## Privacy
+Database rules on PGlite, no Docker needed. Other tests: `make test` in `firmware/person-count` (needs `make` and
+a compiler with sanitizers), `python -m unittest discover -s nfc` and `python -m unittest discover -s detector`
+in `ESP32`. CI is a placeholder.
 
-Images and audio never leave the device. Only the head count, noise level, voice yes/no and
-camera state are shared. The camera sleeps when nothing happens. Rooms with a sensor need a sign at
-the door (GDPR / Austrian DSG). Lost & found stores a short item description only, no names.
+## Booking rules
+
+Enforced by the database (`check_booking` trigger and RPC functions); numbers live in the `settings` table.
+
+- 15-min grid, at least 45 min, no overlap, gap 0 or ≥ 30 min, one active booking per user.
+- Book at least 30 min ahead; change the time only ≥ 60 min before start; cancel any time.
+- No-show release: room online and empty (0 people for 60 s) → warning at 35 min → released at 45 min.
+  An offline room (no message for 15 s) is never released.
+
+## Hardware and data flow
+
+- Sensors send only numbers: people count, empty time, noise, voice yes/no, camera state. No images or audio.
+- PSOC Edge E84: AI runs on the board, frames stay there. The port is not yet built against the SDK.
+- ESP32 demo: webcam frames go over the local network to a detector on the laptop; only the count reaches Supabase.
+- NFC: the phone sends the card UID to a gateway; the board confirms a person on camera within 10 s; only then
+  `record_nfc_scan` stores the visit.
+- Without hardware: website, rules and sensors (simulator) all work; NFC needs an Android phone.
+
+## Security and privacy
+
+- No login: anyone with the publishable key can act as any demo user. Demo only.
+- Tables are read-only for the publishable key (RLS); never commit the `service_role` key.
+- Readable with that key: names, bookings, join messages, lost items, alert emails.
+- The camera sleeps when nothing happens and wakes on sound, an NFC scan or a person; the website shows its state.
+- Rooms with a camera need a sign at the door (GDPR / Austrian DSG).
+
+## Limitations / project status
+
+- No authentication; alert emails not sent; PSOC port unfinished; no UI for NFC attendance.
+- Times are correct only in a browser set to Austrian time.
+- Outdated docs: `docs/booking-rules.md` says a 45-min gap (database: 30); `docs/database.md` mentions a missing
+  `db.test.mjs` and a 120 s offline timeout (now 15 s).
+
+## Troubleshooting
+
+- Stub values on the page: check `useStubs` and the key in `app/js/config.js`, and the browser console.
+- Join card or alerts missing: a migration is not applied to the database.
+- All rooms `offline`: no sensor is sending; start the simulator.
+
+## Documentation and contribution
+
+[Database](docs/database.md) · [Booking rules](docs/booking-rules.md) · [Firmware](firmware/person-count/README.md) ·
+[ESP32](ESP32/docs/spec.md) · [Android NFC](android-nfc-reader/README.md)
+
+Work on a branch and open a pull request. Database changes go into a new migration file; run `npm test` in
+`backend` first.
