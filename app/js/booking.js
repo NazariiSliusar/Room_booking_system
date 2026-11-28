@@ -46,8 +46,12 @@
     const starts = [];
     for (let m = Math.max(first, 7 * 60); m <= 22 * 60; m += 15) starts.push(m);
     start.innerHTML = starts.map(m => `<option value="${hhmm(m)}">${hhmm(m)}</option>`).join('');
+    // booking.html?…&start=14:00&end=15:00 (from an availability alert): choose that time
+    const want = window.App.state, isTime = t => /^\d\d:\d\d$/.test(t || '');
+    if (!want.edit && isTime(want.start) && starts.includes(toMin(want.start))) start.value = want.start;
     if (starts.length) {
       fillEnds();
+      if (!want.edit && isTime(want.end) && [...end.options].some(o => o.value === want.end)) end.value = want.end;
       updateSummary();
       start.addEventListener('change', () => { fillEnds(); updateSummary(); });
       end.addEventListener('change', updateSummary);
@@ -56,6 +60,111 @@
       confirmBtn.title = 'No more slots today. Choose another day.';
     }
   }
+
+  // ---- Is the chosen time taken? (js/alerts.js: "Notify me when this time is free") ----
+  // Checked here against the bookings on the page (refreshed every 5 s) for a quick answer; the database checks again on Confirm.
+  const slotCheck = $('slot-check'), slotCheckText = $('slot-check-text');
+  const taken = $('slot-taken'), takenIcon = $('slot-taken-icon'), takenTitle = $('slot-taken-title'), takenText = $('slot-taken-text');
+  const notifyBtn = $('slot-notify'), notifyDone = $('slot-notify-done');
+  const isEdit = !!window.App.state.edit;                  // edit mode: own booking is on the timeline, no check
+  const alertId = Number(window.App.state.alert) || null;   // opened from an availability alert
+  const watched = new Set();
+  let lostRace = false;
+  const selection = () => `${window.App.state.date || todayIso()} ${start.value}-${end.value}`;
+
+  function slotProblem(data) {
+    const bookings = (data && data.timeline && data.timeline.bookings) || [];
+    const gap = (data && data.day && data.day.minGapMin) || 30;
+    const s = toMin(start.value), e = toMin(end.value);
+    if (bookings.some(b => b.startMin < e && b.endMin > s)) return 'booked';
+    if (bookings.some(b => (s - b.endMin > 0 && s - b.endMin < gap) || (b.startMin - e > 0 && b.startMin - e < gap))) return 'gap';
+    return null;
+  }
+  function setCheck(ok, text) {
+    slotCheck.className = `flex items-center gap-2 text-xs font-semibold ${ok ? 'text-status-free' : 'text-status-occupied'}`;
+    slotCheck.firstElementChild.setAttribute('icon', ok ? 'lucide:check-circle' : 'lucide:x-circle');
+    slotCheckText.textContent = text;
+  }
+  function showTaken(kind, title, text) {
+    const ok = kind === 'ok';
+    taken.className = `mt-6 border rounded-md p-4 flex items-start gap-3 ${ok ? 'bg-green-50 border-status-free/30' : 'bg-red-50 border-status-occupied/30'}`;
+    takenIcon.setAttribute('icon', ok ? 'lucide:bell-ring' : 'lucide:calendar-x');
+    takenIcon.className = `text-lg mt-0.5 ${ok ? 'text-status-free' : 'text-status-occupied'}`;
+    takenTitle.textContent = title;
+    takenText.textContent = text;
+    const canWatch = !ok && !!window.Alerts;
+    notifyBtn.style.display = canWatch && !watched.has(selection()) ? '' : 'none';
+    notifyDone.style.display = canWatch && watched.has(selection()) ? '' : 'none';
+    taken.style.display = '';
+  }
+  function checkSlot() {
+    if (!slotCheck || !taken || isEdit || window.APP_CONFIG.useStubs || !window.App.data || !start.value || !end.value) return;
+    const problem = slotProblem(window.App.data);
+    const minutes = toMin(end.value) - toMin(start.value);
+    if (!problem) {
+      setCheck(true, `Slot is valid: ${minutes} min, no short gaps`);
+      confirmBtn.disabled = false;
+      if (alertId && !lostRace) showTaken('ok', 'Good news: this time is still free', 'Nothing is booked for you yet. Confirm the booking to get it.');
+      else taken.style.display = 'none';
+      return;
+    }
+    const gapMin = (window.App.data.day && window.App.data.day.minGapMin) || 30;
+    setCheck(false, problem === 'booked' ? 'Not available: already booked' : `Not available: leaves a gap under ${gapMin} min`);
+    confirmBtn.disabled = true;
+    const raced = alertId || lostRace;
+    showTaken('taken',
+      raced ? 'Someone booked this time before you' : problem === 'booked' ? 'This time is already booked' : 'This time is too close to another booking',
+      (raced ? 'It was free for a moment, but it is taken again. ' : '') +
+      (problem === 'booked' ? 'Choose another time, or get one notification when this time can be booked again.'
+                            : `Bookings need ${gapMin} min between them. Choose another time, or get notified if the booking next to it goes away.`));
+  }
+  if (start && end && !isEdit) {
+    start.addEventListener('change', () => setTimeout(checkSlot));   // after fillEnds() refilled the end times
+    end.addEventListener('change', checkSlot);
+    window.App.afterRender.push(checkSlot);
+  }
+  // "Notify me" asks where to send the email first (dialog in booking.html), then turns the alert on.
+  const dialog = $('notify-dialog'), emailInput = $('notify-email'), emailError = $('notify-email-error');
+  const okBtn = $('notify-dialog-ok'), notifyEmail = $('slot-notify-email');
+  const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const lastEmail = () => { try { return localStorage.getItem('alertEmail') || ''; } catch { return ''; } };
+  if (notifyBtn && dialog) notifyBtn.addEventListener('click', () => {
+    const room = (window.App.data && window.App.data.room && window.App.data.room.id) || window.App.state.room;
+    $('notify-dialog-slot').textContent = `${room}, ${start.value}–${end.value}`;
+    emailInput.value = emailInput.value || lastEmail();
+    emailError.textContent = '';
+    dialog.showModal();
+    emailInput.focus();
+  });
+  if (dialog) {
+    $('notify-dialog-cancel').addEventListener('click', () => dialog.close());
+    emailInput.addEventListener('input', () => { emailError.textContent = ''; });
+    $('notify-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = emailInput.value.trim();
+      if (!EMAIL.test(email)) { emailError.textContent = 'Enter a valid email address, e.g. name@edu.aau.at.'; emailInput.focus(); return; }
+      const room = (window.App.data && window.App.data.room && window.App.data.room.id) || window.App.state.room;
+      const sel = selection();
+      okBtn.disabled = true;
+      try {
+        await window.Alerts.watch({ room, date: window.App.state.date || todayIso(), start: start.value, end: end.value, email });
+        try { localStorage.setItem('alertEmail', email); } catch { /* storage blocked: ask again next time */ }
+        if (notifyEmail) notifyEmail.textContent = email;
+        watched.add(sel);
+        dialog.close();
+        checkSlot();
+      } catch (err) {
+        console.error('Alert failed:', err);
+        if (/valid email/i.test(err.message)) { emailError.textContent = `${err.message}.`; return; }
+        dialog.close();
+        if (/free now/i.test(err.message)) await window.App.load();   // freed meanwhile: the form shows it as bookable
+        takenText.textContent = `${err.message}.`;
+      } finally {
+        okBtn.disabled = false;
+      }
+    });
+  }
+  if (alertId && window.Alerts) window.Alerts.read(alertId).catch(err => console.error('Alerts:', err));   // opened = seen
 
   function showToast(ok, text) {
     toastText.textContent = text;
@@ -120,9 +229,17 @@
       }
     } catch (err) {
       console.error('Booking failed:', err);
-      showToast(false, `Booking not saved: ${err.message}. Check the time and try again.`);
+      if (!editId && /already booked|gap shorter/i.test(err.message)) {   // someone was faster: say so, offer the alert
+        lostRace = true;
+        showToast(false, `Booking not saved: someone else booked ${booking.room} at this time just before you.`);
+        undo.style.display = 'none';
+        await window.App.load();                           // shows their booking and the "Notify me" button
+      } else {
+        showToast(false, `Booking not saved: ${err.message}. Check the time and try again.`);
+      }
     } finally {
       confirmBtn.disabled = false;
+      checkSlot();
     }
   });
 
