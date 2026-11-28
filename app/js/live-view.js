@@ -237,25 +237,41 @@
   }
   setInterval(tick, 1000);
 
-  // ---------------------------------------------------------------- 4. noise level in the room panel
-  const NOISE = {
-    too_loud: { icon: 'lucide:megaphone', cls: 'bg-status-occupied/10 border-status-occupied/40 text-[#B53535]' },
-    noisy:    { icon: 'lucide:volume-2',  cls: 'bg-status-ghost/15 border-status-ghost/50 text-[#8A6400]' },
-    quiet:    { icon: 'lucide:volume-1',  cls: 'bg-status-free/10 border-status-free/40 text-[#157A45]' },
-    empty:    { icon: 'lucide:volume-x',  cls: 'bg-bg border-border text-text-secondary' },
-  };
+  // ---------------------------------------------------------------- 4. noise meter (1-5) in the room panel
+  // colour per step: 1 silent .. 5 too loud
+  const NOISE_COLOR = { 1: '#2E9E5B', 2: '#7CB342', 3: '#E0A800', 4: '#F07B2B', 5: '#E04848' };
+  const noiseCss = document.createElement('style');
+  noiseCss.textContent = `
+    .noise-card { --noise: #8A94A3; border-left: 4px solid var(--noise); transition: border-color .4s, background-color .4s; }
+    .noise-card .noise-label { color: var(--noise); transition: color .4s; }
+    .noise-bars { display: flex; align-items: flex-end; gap: 4px; height: 30px; }
+    .noise-bars i { display: block; width: 8px; border-radius: 3px; background: #E3E8EF; transition: background-color .4s, transform .4s; }
+    .noise-bars i:nth-child(1) { height: 8px; } .noise-bars i:nth-child(2) { height: 13px; }
+    .noise-bars i:nth-child(3) { height: 18px; } .noise-bars i:nth-child(4) { height: 24px; }
+    .noise-bars i:nth-child(5) { height: 30px; }
+    .noise-bars i.on { background: var(--noise); }
+    .noise-card[data-scale="5"] .noise-bars i.on { animation: noise-pulse 1.2s ease-in-out infinite; }
+    @keyframes noise-pulse { 50% { transform: scaleY(.85); } }
+    .noise-voice { display: none; color: var(--noise); background: color-mix(in srgb, var(--noise) 12%, white); }
+    .noise-card.talking .noise-voice { display: inline-flex; }
+    @media (prefers-reduced-motion: reduce) { .noise-card *, .noise-card { transition: none !important; animation: none !important; } }`;
+  document.head.append(noiseCss);
+
   function paintNoise(data) {
     const panel = document.getElementById('panel-noise');
     if (!panel) return;
     const sel = data.selected;
-    const look = sel && NOISE[sel.noiseLevel];
-    panel.style.display = look ? '' : 'none';            // no microphone data for this room: hide
-    if (!look) return;
-    panel.className = `mt-4 rounded-lg border p-4 flex items-center gap-3 ${look.cls}`;
-    const i = panel.querySelector(':scope > iconify-icon');
-    if (i) i.setAttribute('icon', look.icon);
-    const v = panel.querySelector('[data-voice]');
-    if (v) v.style.display = sel.voice ? '' : 'none';
+    const scale = sel && Number(sel.noiseScale);
+    const ok = scale >= 1 && scale <= 5;
+    panel.style.display = ok ? '' : 'none';             // no microphone data for this room: hide
+    if (!ok) return;
+    const color = NOISE_COLOR[scale];
+    panel.style.setProperty('--noise', color);
+    panel.style.backgroundColor = `color-mix(in srgb, ${color} 6%, white)`;
+    panel.dataset.scale = String(scale);
+    panel.classList.toggle('talking', !!sel.voice);
+    panel.querySelectorAll('.noise-bars i').forEach((bar, i) => bar.classList.toggle('on', i < scale));
+    panel.setAttribute('aria-label', `Noise ${scale} of 5, ${sel.noiseLabel || ''}, ${sel.noiseDb ?? '?'} dB${sel.voice ? ', people talking' : ''}`);
   }
 
   App.paintNoise = paintNoise;   // select.js repaints it when another room is clicked

@@ -316,13 +316,21 @@
               <p class="text-text-secondary text-xs mt-1 text-center max-w-[200px]">count from on-device camera</p>
             </div>
 
-            <div id="panel-noise" class="mt-4 rounded-lg border p-4 flex items-center gap-3" title="Sound level measured on the board. No audio leaves the board, only the level.">
-              <iconify-icon icon="lucide:volume-1" class="text-2xl"></iconify-icon>
-              <div class="flex-1 min-w-0">
-                <p class="text-sm font-semibold" data-field="selected.noiseLabel">-Quiet</p>
-                <p class="text-xs text-text-secondary tabular-nums"><span data-field="selected.noiseDb">-1</span> dB &middot; measured on the board</p>
+            <div id="panel-noise" class="noise-card mt-4 rounded-lg border border-border bg-white p-4" title="Sound level measured on the board. No audio leaves the board, only the level.">
+              <div class="flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Noise level</p>
+                  <p class="mt-0.5 flex items-baseline gap-2">
+                    <span class="noise-label text-xl font-semibold" data-field="selected.noiseLabel">-Quiet</span>
+                    <span class="text-sm font-semibold text-text-secondary tabular-nums"><span data-field="selected.noiseScale">-1</span>/5</span>
+                  </p>
+                </div>
+                <div class="noise-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
               </div>
-              <span class="text-xs font-semibold flex items-center gap-1" data-voice><iconify-icon icon="lucide:mic"></iconify-icon>Talking</span>
+              <div class="mt-3 flex items-center justify-between gap-2 text-xs text-text-secondary">
+                <span class="tabular-nums"><span data-field="selected.noiseDb">-1</span> dB &middot; measured on the board</span>
+                <span class="noise-voice items-center gap-1 rounded-full px-2 py-0.5 font-semibold" data-voice><iconify-icon icon="lucide:mic"></iconify-icon>Talking</span>
+              </div>
             </div>
 
             <div id="panel-ghost" class="mt-6 bg-amber-50 border border-status-ghost/20 rounded-lg p-4">
