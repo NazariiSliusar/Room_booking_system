@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Campus - Room screen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            primary: '#0B3A7A', 'primary-dark': '#082A59', 'primary-tint': '#E6EEF9', text: '#1B2430', 'text-secondary': '#5B6675',
+            status: { free: '#1E9E5A', reserved: '#6B4FBB', occupied: '#D64545', ghost: '#E0A100' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html, body { background: #082A59; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @keyframes pop-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .pop-in { animation: pop-in .25s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .pop-in { animation: none; } }
+  </style>
+</head>
+<!-- Small display in the room (tablet). Open as room-screen.html?room=Z.3.03. Shows join requests for the running
+     booking with Accept / Decline. Refreshes every 3 s. -->
+<body data-page="room-screen" class="font-sans text-white min-h-screen">
+  <main class="max-w-3xl mx-auto p-6 md:p-10 flex flex-col min-h-screen">
+    <header class="flex items-baseline justify-between gap-4">
+      <h1 id="rs-room" class="text-4xl md:text-5xl font-semibold tracking-tight">Room</h1>
+      <div id="rs-clock" class="text-xl text-white/70 tabular-nums">--:--</div>
+    </header>
+    <p id="rs-booking" class="mt-2 text-lg text-[#B5D4F4]">Loading…</p>
+    <div class="mt-4 flex flex-wrap gap-3 text-sm">
+      <span id="rs-people" class="px-3 py-1.5 rounded-md bg-white/10 flex items-center gap-1.5"><iconify-icon icon="lucide:users"></iconify-icon> <span>–</span></span>
+      <span id="rs-seats" class="px-3 py-1.5 rounded-md bg-white/10 flex items-center gap-1.5"><iconify-icon icon="lucide:armchair"></iconify-icon> <span>–</span></span>
+      <span id="rs-mode" class="px-3 py-1.5 rounded-md bg-white/10 flex items-center gap-1.5"><iconify-icon icon="lucide:lock"></iconify-icon> <span>–</span></span>
+    </div>
+
+    <div id="rs-flash" role="status" aria-live="polite" class="mt-6 hidden rounded-xl p-4 text-lg font-semibold text-center"></div>
+    <section id="rs-list" aria-live="polite" class="mt-6 space-y-4 flex-1"></section>
+
+    <footer class="mt-8 flex items-center justify-between text-xs text-white/50">
+      <span>Smart Campus Room Assistant · requests expire after 15 min</span>
+      <select id="rs-pick" class="bg-white/10 text-white rounded-md px-2 py-1 text-xs" aria-label="Show another room"></select>
+    </footer>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/join.js"></script>
+  <script src="js/room-screen.js"></script>
+</body>
+</html>

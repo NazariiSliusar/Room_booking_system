@@ -240,6 +240,20 @@
               </div>
             </div>
 
+            <fieldset id="join-choice" class="mb-6">
+              <legend class="text-sm font-semibold mb-2">Who can join?</legend>
+              <label class="flex gap-3 items-start p-3 rounded-md border border-border mb-2 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-tint/40">
+                <input type="radio" name="join-choice" value="private" checked class="mt-1 accent-primary">
+                <span><span class="text-sm font-semibold flex items-center gap-1.5"><iconify-icon icon="lucide:lock"></iconify-icon> Only us</span>
+                <span class="block text-xs text-text-secondary mt-0.5">Nobody can send join requests.</span></span>
+              </label>
+              <label class="flex gap-3 items-start p-3 rounded-md border border-border cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-tint/40">
+                <input type="radio" name="join-choice" value="open" class="mt-1 accent-primary">
+                <span><span class="text-sm font-semibold flex items-center gap-1.5"><iconify-icon icon="lucide:user-plus"></iconify-icon> Others can ask to join</span>
+                <span class="block text-xs text-text-secondary mt-0.5">Requests show up on the room screen. You accept or decline.</span></span>
+              </label>
+            </fieldset>
+
             <div class="space-y-3">
               <button id="cta-confirm-booking" class="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-3 px-4 rounded-md shadow-sm transition-all">
                 Confirm booking
@@ -260,6 +274,7 @@
   <script src="js/live-view.js"></script>
   <script src="js/bind.js"></script>
   <script src="js/contacts.js"></script>
+  <script src="js/join.js"></script>
   <script src="js/booking.js"></script>
 </body>
 </html>
