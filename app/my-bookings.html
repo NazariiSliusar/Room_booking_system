@@ -124,7 +124,7 @@
 
         <div class="flex-1 overflow-y-auto p-6 bg-bg space-y-8">
           
-            <section class="space-y-3">
+            <section id="mb-today" class="space-y-3">
               <div class="flex items-baseline justify-between">
                 <h3 class="text-lg font-semibold tracking-tight">Today</h3>
                 <span class="text-sm text-text-secondary"><span data-field="now.date">-Thu 27 Nov</span> · now <span data-field="now.time">-13:27</span></span>
@@ -175,7 +175,7 @@
               </div>
             </section>
           
-            <section class="space-y-3">
+            <section id="mb-upcoming" class="space-y-3">
               <div class="flex items-baseline justify-between">
                 <h3 class="text-lg font-semibold tracking-tight">Upcoming</h3>
                 <span class="text-sm text-text-secondary"><span data-field="upcomingCount">-1</span> booking</span>
@@ -195,7 +195,7 @@
               </div>
             </section>
           
-            <section class="space-y-3">
+            <section id="mb-history" class="space-y-3">
               <div class="flex items-baseline justify-between">
                 <h3 class="text-lg font-semibold tracking-tight">History</h3>
                 <span class="text-sm text-text-secondary">Last 7 days</span>
@@ -212,7 +212,7 @@
               </div>
             </section>
 
-          <div class="bg-primary-dark text-white p-4 rounded-lg flex items-center justify-between gap-6 shadow-lg max-w-xl">
+          <div id="mb-toast" class="bg-primary-dark text-white p-4 rounded-lg flex items-center justify-between gap-6 shadow-lg max-w-xl">
             <div class="flex items-center gap-3">
               <iconify-icon icon="lucide:check-circle" class="text-xl text-status-free"></iconify-icon>
               <span class="text-sm font-medium">Booking cancelled — <span data-field="toast.room">-Z.3.01a</span>, <span data-field="toast.when">-Fri 28 Nov 14:00–15:00</span></span>
@@ -220,7 +220,7 @@
             <button class="text-primary-tint text-xs font-bold uppercase tracking-wider hover:underline">Undo</button>
           </div>
 
-          <div class="border-2 border-dashed border-border rounded-lg p-6 flex items-center gap-4 bg-surface/60">
+          <div id="mb-empty" class="border-2 border-dashed border-border rounded-lg p-6 flex items-center gap-4 bg-surface/60">
             <iconify-icon icon="lucide:calendar-x" class="text-3xl text-text-secondary"></iconify-icon>
             <div class="flex-1">
               <p class="font-semibold">No bookings yet</p>
@@ -230,14 +230,14 @@
           </div>
         </div>
 
-        <div class="w-96 bg-surface border-l border-border flex flex-col h-full overflow-y-auto flex-shrink-0 z-20">
+        <div id="mb-panel" class="w-96 bg-surface border-l border-border flex flex-col h-full overflow-y-auto flex-shrink-0 z-20">
           <div class="p-6 space-y-6">
             <div class="flex items-start justify-between">
               <div>
                 <h2 class="text-2xl font-semibold tracking-tight" data-field="selected.room">-Z.3.03</h2>
                 <p class="text-text-secondary text-sm mt-1"><span data-field="selected.title">-Workshop</span> · Today <span data-field="selected.time">-13:00–14:30</span></p>
               </div>
-              <div class="bg-amber-50 text-status-ghost border border-status-ghost/30 border-dashed px-3 py-1.5 rounded-md flex items-center gap-1.5 font-semibold text-sm">
+              <div id="mb-panel-status" class="bg-amber-50 text-status-ghost border border-status-ghost/30 border-dashed px-3 py-1.5 rounded-md flex items-center gap-1.5 font-semibold text-sm">
                 <iconify-icon icon="lucide:ghost"></iconify-icon> <span data-field="selected.statusLabel">-Ghost</span>
               </div>
             </div>
@@ -253,7 +253,7 @@
               </div>
             </div>
 
-            <div class="bg-amber-50 border border-status-ghost/20 rounded-lg p-4">
+            <div id="mb-panel-ghost" class="bg-amber-50 border border-status-ghost/20 rounded-lg p-4">
               <div class="flex items-center justify-between mb-2">
                 <h3 class="font-semibold text-amber-900 text-sm">Auto-release in <span data-field="selected.releasesIn">-10:00</span></h3>
                 <iconify-icon icon="lucide:hourglass" class="text-status-ghost"></iconify-icon>
@@ -269,7 +269,7 @@
 
           <div class="p-6 border-t border-border mt-auto space-y-3">
             <a id="mb-panel-on-my-way" href="#" class="w-full bg-primary text-white font-semibold py-2.5 px-4 rounded-md flex items-center justify-center gap-2 hover:bg-primary-dark"><iconify-icon icon="lucide:footprints"></iconify-icon>I'm on my way</a>
-            <button class="w-full bg-surface text-text font-medium py-2.5 px-4 rounded-md border border-border hover:bg-bg flex items-center justify-center gap-2"><iconify-icon icon="lucide:log-out"></iconify-icon>Release room now</button>
+            <button id="mb-panel-release" class="w-full bg-surface text-text font-medium py-2.5 px-4 rounded-md border border-border hover:bg-bg flex items-center justify-center gap-2"><iconify-icon icon="lucide:log-out"></iconify-icon>Release room now</button>
           </div>
         </div>
       </div>
@@ -278,6 +278,9 @@
   </div>
   <script src="js/config.js"></script>
   <script src="js/stub-data.js"></script>
+  <script src="js/live-data.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/live-view.js"></script>
+  <script src="js/my-bookings.js"></script>
   <script src="js/bind.js"></script>
 </body></html>
