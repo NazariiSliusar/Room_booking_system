@@ -12,13 +12,15 @@ free | reserved | occupied | ghost
 ```
 
 Normalizes the UID and maps it to an existing user. The UID may contain colons or
-spaces; they are removed and letters are converted to uppercase.
+spaces; they are removed and letters are converted to uppercase. This endpoint is
+restricted to the Supabase `service_role`.
 
 `POST /rest/v1/rpc/record_nfc_scan`
 
 ```json
-{"card_uid":"04:A1:B2:C3","reader_id":"nfc-Z.3.03","reader_token":"optional"}
+{"card_uid":"04:A1:B2:C3","reader_id":"nfc-Z.3.03","reader_token":"reader-secret"}
 ```
 
 Unknown or inactive cards are rejected. Every accepted scan stores the user,
 reader, room (if the reader is linked to one), and the Supabase server time.
+Both `reader_id` and a matching configured reader token are required.
