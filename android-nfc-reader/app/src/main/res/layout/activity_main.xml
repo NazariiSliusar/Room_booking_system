@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Campus NFC Attendance"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Configure once, then hold a registered student card to the back of the phone."
+            android:textSize="15sp" />
+
+        <EditText
+            android:id="@+id/supabaseUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:hint="Supabase URL"
+            android:inputType="textUri" />
+
+        <EditText
+            android:id="@+id/supabaseAnonKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Supabase anon key"
+            android:inputType="textPassword" />
+
+        <EditText
+            android:id="@+id/readerId"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Reader ID"
+            android:inputType="text" />
+
+        <EditText
+            android:id="@+id/readerToken"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Reader secret"
+            android:inputType="textPassword" />
+
+        <Button
+            android:id="@+id/saveConfig"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Save configuration" />
+
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="Waiting for a card..."
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/cardUidText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text=""
+            android:textIsSelectable="true"
+            android:typeface="monospace" />
+    </LinearLayout>
+</ScrollView>
