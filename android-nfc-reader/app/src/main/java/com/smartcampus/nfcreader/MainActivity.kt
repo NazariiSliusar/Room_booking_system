@@ -152,8 +152,13 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             null
         }
-        if (uri == null || uri.scheme?.lowercase() != "https" || uri.host.isNullOrBlank()) {
-            setStatus("Enter a valid HTTPS Supabase URL", false)
+        // HTTPS for Supabase; plain HTTP only for the board gateway on this
+        // phone's loopback (adb reverse tcp:8090 tcp:8090), see network_security_config.xml.
+        val scheme = uri?.scheme?.lowercase()
+        val host = uri?.host?.lowercase()
+        val isLocalGateway = scheme == "http" && (host == "127.0.0.1" || host == "localhost")
+        if (uri == null || host.isNullOrBlank() || !(scheme == "https" || isLocalGateway)) {
+            setStatus("Enter an HTTPS Supabase URL or the board gateway http://127.0.0.1:8090", false)
             return
         }
         if (anonKey.isEmpty() || id.isEmpty() || token.isEmpty()) {
@@ -204,8 +209,11 @@ class MainActivity : AppCompatActivity() {
                     if (response.isSuccessful) {
                         val json = if (body.isNotEmpty()) JSONObject(body) else JSONObject()
                         val name = json.optString("display_name", "Student")
+                        val room = json.optString("board_room", "")
+                        val text = if (room.isNotEmpty()) "Entry confirmed by the board ($room): $name"
+                                   else "Attendance recorded: $name"
                         runOnUiThread {
-                            setStatus("Attendance recorded: $name", true)
+                            setStatus(text, true)
                         }
                     } else {
                         val message = extractError(body)
