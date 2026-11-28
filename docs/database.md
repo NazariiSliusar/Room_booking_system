@@ -200,3 +200,29 @@ add `?user=2` to a page address once; that browser tab then acts as user 2.
 
 - `docs/booking-rules.md` still says the minimum gap is 45 min; the database uses 30 (`settings.min_gap_min`).
 - The web app (`app/js/api.js`) still reads stubs / `GET /ui/{page}`; it needs to be switched to these Supabase calls.
+
+## Availability alerts
+
+Migration `20261128001000_availability_alerts.sql`. When the chosen time is booked, the booking form offers
+"Notify me when this time is free". The student gets **one** notification when that time can be booked again.
+Nothing is booked automatically: the notification links to the booking form, which checks again.
+
+| Piece | What |
+|---|---|
+| `availability_watches` | Room, user, start/end, status `active` → `notified` (fired once) / `cancelled`. One active watch per user + room + time (unique index). At most `settings.max_active_watches` (5) waiting per user. |
+| `notifications` | One row per fired watch (`watch_id` is unique, so a watch can never notify twice), `read_at`. |
+| `v_watches` | Watches with `expired` computed (start has passed) and their notification. |
+| trigger `trg_bookings_notify_watches` | After a booking stops being active (cancelled / released / completed / ended early) or moves: fires the room's waiting watches whose time is bookable now (`slot_bookable`: same rules as a booking, incl. the gap rule). |
+| `POST /rest/v1/rpc/watch_slot` `{room_id, user_id, start_at, end_at}` | Only for a taken time (`This time is free now. Book it instead`); a second call returns the same watch. |
+| `POST /rest/v1/rpc/cancel_watch` `{watch_id, user_id}` | Student cancels a waiting watch (My bookings → Availability alerts). |
+| `POST /rest/v1/rpc/read_notification` `{notification_id, user_id}` | Opened ("Book it") or dismissed. |
+
+Email (migration `20261128001100_alert_email.sql`): "Notify me" first asks "Where should we send the email?". The address is stored in
+`availability_watches.email` (`watch_slot(..., email)`, checked format) and shown in My bookings. Emails are not sent yet; a sender
+(e.g. a Supabase Edge Function) can read `notifications` joined with `availability_watches.email` later.
+
+Lead time (migration `20261128001200_alerts_lead_time.sql`): alerts follow `settings.min_lead_min` (30). No watch and no
+notification for a time that starts sooner than that; such waiting watches show as `expired`.
+
+UI: `app/js/alerts.js` (notification cards on every page, count on "My bookings", the alerts list), `app/js/booking.js` (taken-time check and the button).
+Tests: `backend/tests/availability_alerts.test.mjs` (same way as the join request tests).
