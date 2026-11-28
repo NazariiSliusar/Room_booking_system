@@ -6,6 +6,8 @@ Booking for shared campus study rooms, built for the Infineon **PSOC™ Edge E84
 
 **Live site:** https://room-booking-system.nazrii-sliusar.workers.dev/ (try [list](https://room-booking-system.nazrii-sliusar.workers.dev/list), [map](https://room-booking-system.nazrii-sliusar.workers.dev/map), [room screen](https://room-booking-system.nazrii-sliusar.workers.dev/room-screen))
 
+**Presentation:** https://room-booking-system.nazrii-sliusar.workers.dev/presentation/ (click, space or → for the next step, F for full screen; source in [`app/presentation/`](app/presentation))
+
 **Contents:** [Features](#key-features) · [How it works](#how-it-works) · [Structure](#project-structure) ·
 [Getting started](#getting-started) · [Testing](#testing) · [Booking rules](#booking-rules) ·
 [Hardware](#hardware-and-data-flow) · [Privacy](#security-and-privacy) · [Status](#limitations--project-status) ·
