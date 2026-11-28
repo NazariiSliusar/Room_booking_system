@@ -7,6 +7,12 @@
   const start = $('booking-start'), end = $('booking-end');
   if (!confirmBtn || !toast) return;
 
+  // "Session name": saved as bookings.title (timeline, list, My bookings, room screen). Empty = "Booked".
+  const titleInput = $('booking-title'), summaryTitle = $('summary-title');
+  const sessionTitle = () => (titleInput ? titleInput.value.trim() : '');
+  const showTitle = () => { if (summaryTitle) summaryTitle.textContent = sessionTitle() || '—'; };
+  if (titleInput) titleInput.addEventListener('input', showTitle);
+
   let saved = null;
   const optionText = sel => (sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : '');
   const todayIso = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -66,10 +72,16 @@
     confirmBtn.textContent = 'Save changes';
     const joinChoice = $('join-choice');
     if (joinChoice) joinChoice.style.display = 'none';     // "Who can join?" is chosen once, when booking
+    if (titleInput) {                                      // the name is chosen once too (update_booking changes only the time)
+      titleInput.readOnly = true;
+      titleInput.classList.add('text-text-secondary');
+      titleInput.placeholder = '';
+    }
     let prefilled = false;
     window.App.afterRender.push(data => {
       if (prefilled || !data.editing || window.APP_CONFIG.useStubs) return;
       prefilled = true;
+      if (titleInput) { titleInput.value = data.editing.title || ''; showTitle(); }
       const ensure = (sel, v) => { if (![...sel.options].some(o => o.value === v)) sel.add(new Option(v, v), 0); sel.value = v; };
       ensure(start, data.editing.start);
       fillEnds();
@@ -81,7 +93,7 @@
 
   confirmBtn.addEventListener('click', async () => {
     const room = (window.App.data && window.App.data.room && window.App.data.room.id) || window.App.state.room;
-    const booking = { room, date: window.App.state.date || todayIso(), start: optionText(start), end: optionText(end) };
+    const booking = { room, date: window.App.state.date || todayIso(), start: optionText(start), end: optionText(end), title: sessionTitle() };
     confirmBtn.disabled = true;
     let joinNote = '';
     try {
@@ -102,8 +114,8 @@
         const minToStart = (new Date(`${booking.date}T${booking.start}:00`) - Date.now()) / 60000;
         const canUndo = !lockMin || Number.isNaN(minToStart) || minToStart >= lockMin;  // stubs: no lock info, keep Undo
         showToast(true, (canUndo
-          ? `Booking confirmed: ${booking.room}, ${booking.start}–${booking.end}`
-          : `Booking confirmed: ${booking.room}, ${booking.start}–${booking.end}. It starts in less than ${lockMin} min, so it can no longer be cancelled.`) + joinNote);
+          ? `Booking confirmed: ${booking.title ? `"${booking.title}", ` : ''}${booking.room}, ${booking.start}–${booking.end}`
+          : `Booking confirmed: ${booking.title ? `"${booking.title}", ` : ''}${booking.room}, ${booking.start}–${booking.end}. It starts in less than ${lockMin} min, so it can no longer be cancelled.`) + joinNote);
         if (!canUndo) { undo.style.display = 'none'; saved = null; }
       }
     } catch (err) {

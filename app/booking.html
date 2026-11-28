@@ -87,6 +87,14 @@
       <div class="flex-1 overflow-y-auto p-6 flex flex-col lg:flex-row gap-6">
         <div class="flex-1 space-y-6">
           <div class="bg-surface rounded-lg border border-border p-6 shadow-sm">
+            <div class="mb-6">
+              <label for="booking-title" class="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">Session name</label>
+              <div class="flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-surface focus-within:border-primary">
+                <iconify-icon icon="lucide:pencil-line" class="text-text-secondary"></iconify-icon>
+                <input id="booking-title" type="text" maxlength="60" autocomplete="off" placeholder="Exam prep, Team meeting, Thesis group…" class="bg-transparent text-sm font-medium w-full focus:outline-none">
+              </div>
+              <p class="text-[11px] text-text-secondary mt-2">Optional. Shown on the timeline and on the room screen.</p>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div>
                 <label class="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">Date</label>
@@ -214,6 +222,10 @@
               <div class="flex justify-between items-center py-2 border-b border-border">
                 <span class="text-sm text-text-secondary">Room</span>
                 <span class="text-sm font-semibold" data-field="room.id">-B3-F2-104</span>
+              </div>
+              <div class="flex justify-between items-center gap-4 py-2 border-b border-border">
+                <span class="text-sm text-text-secondary">Name</span>
+                <span id="summary-title" class="text-sm font-semibold truncate">—</span>
               </div>
               <div class="flex justify-between items-center py-2 border-b border-border">
                 <span class="text-sm text-text-secondary">Date</span>
