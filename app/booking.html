@@ -73,7 +73,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-4">
             <h2 class="text-2xl font-semibold tracking-tight"><span data-field="room.id">-B3-F2-104</span> · <span data-field="room.type">-Seminar Room</span></h2>
-            <div class="flex items-center gap-2 px-2.5 py-1 bg-green-50 text-status-free border border-status-free/20 rounded-sm font-semibold text-xs">
+            <div id="booking-room-status" class="flex items-center gap-2 px-2.5 py-1 bg-green-50 text-status-free border border-status-free/20 rounded-sm font-semibold text-xs">
               <iconify-icon icon="lucide:check-circle"></iconify-icon> <span data-field="room.statusLabel">-Free</span>
             </div>
             <div class="flex items-center gap-1.5 text-text-secondary text-sm font-medium border-l border-border pl-4">
@@ -90,10 +90,13 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div>
                 <label class="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">Date</label>
-                <div class="flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-bg/30 cursor-pointer">
+                <label id="booking-date-box" class="relative flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-surface cursor-pointer hover:border-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
                   <iconify-icon icon="lucide:calendar" class="text-text-secondary"></iconify-icon>
-                  <span class="text-sm font-medium" data-field="form.date">-Today, Thu 27 Nov</span>
-                </div>
+                  <span class="text-sm font-medium flex-1" data-field="form.date">-Today, Thu 27 Nov</span>
+                  <iconify-icon icon="lucide:chevron-down" class="text-text-secondary"></iconify-icon>
+                  <!-- the real date picker; invisible, covers the box so a click anywhere opens it -->
+                  <input id="booking-date" type="date" aria-label="Date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                </label>
               </div>
               <div>
                 <label class="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">Start Time</label>

@@ -151,8 +151,8 @@
       if (b) editing = { id: b.id, start: time(b.start_at), end: time(b.end_at), title: b.title };
     }
     return {
-      room: { id: v.id, type: v.type, statusLabel: v.statusLabel, people: v.people },
-      form: { date: `${date === todayIso() ? 'Today, ' : ''}${day(at(date))}` },
+      room: { id: v.id, type: v.type, status: v.status, statusLabel: v.statusLabel, people: v.people },
+      form: { date: `${date === todayIso() ? 'Today, ' : ''}${day(at(date))}`, dateIso: date },
       timeline: { bookings: v.bookings },
       day: dayInfo(c),
       now: { time: time(Date.now()) },
