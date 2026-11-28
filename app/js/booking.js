@@ -34,21 +34,30 @@
     setField('summary.changeDeadline', hhmm(Math.max(s - 60, 0)));
   }
   // Start choices for the chosen day: from now (today) or from 07:00 (another day), on the 15-min grid.
+  // Bookings must be made at least `leadMin` (settings.min_lead_min, 30) minutes before they start.
+  const leadMin = () => (window.App.data && window.App.data.day && window.App.data.day.leadMin) || 30;
   function fillStarts() {
     const now = new Date();
     const isToday = (window.App.state.date || todayIso()) === todayIso();
-    const first = isToday ? Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15 : 0;
+    const first = isToday ? Math.ceil((now.getHours() * 60 + now.getMinutes() + leadMin()) / 15) * 15 : 0;
     const starts = [];
     for (let m = Math.max(first, 7 * 60); m <= 22 * 60; m += 15) starts.push(m);
     const keep = start.value;                              // keep the chosen time when another day still has it
     start.innerHTML = starts.map(m => `<option value="${hhmm(m)}">${hhmm(m)}</option>`).join('');
     if (starts.some(m => hhmm(m) === keep)) start.value = keep;
     confirmBtn.disabled = !starts.length;
-    confirmBtn.title = starts.length ? '' : 'No more slots today. Choose another day.';
+    confirmBtn.title = starts.length ? '' : `No more slots today (book at least ${leadMin()} min ahead). Choose another day.`;
     if (starts.length) { fillEnds(); updateSummary(); }
   }
   if (!window.APP_CONFIG.useStubs && start && end) {
     fillStarts();
+    // once the settings are loaded, refill in case the lead time differs from the default
+    let refilled = false;
+    window.App.afterRender.push(data => {
+      if (refilled || editId) return;
+      refilled = true;
+      if (data.day && data.day.leadMin && data.day.leadMin !== 30) fillStarts();
+    });
     start.addEventListener('change', () => { fillEnds(); updateSummary(); });
     end.addEventListener('change', updateSummary);
   }
@@ -139,14 +148,8 @@
           try { await window.Join.setBookingOpen(saved, true); }
           catch (err) { console.error('Could not open the booking for join requests:', err); joinNote = ' Join requests could not be turned on.'; }
         }
-        // Undo = cancel, and the database allows that only 60+ min before start. Offer it only when it can work.
-        const lockMin = window.App.data && window.App.data.day && window.App.data.day.lockMin;
-        const minToStart = (new Date(`${booking.date}T${booking.start}:00`) - Date.now()) / 60000;
-        const canUndo = !lockMin || Number.isNaN(minToStart) || minToStart >= lockMin;  // stubs: no lock info, keep Undo
-        showToast(true, (canUndo
-          ? `Booking confirmed: ${booking.room}, ${booking.start}–${booking.end}`
-          : `Booking confirmed: ${booking.room}, ${booking.start}–${booking.end}. It starts in less than ${lockMin} min, so it can no longer be cancelled.`) + joinNote);
-        if (!canUndo) { undo.style.display = 'none'; saved = null; }
+        // Undo = cancel, which is allowed at any time.
+        showToast(true, `Booking confirmed: ${booking.room}, ${booking.start}–${booking.end}` + joinNote);
       }
     } catch (err) {
       console.error('Booking failed:', err);

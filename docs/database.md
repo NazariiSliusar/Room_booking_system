@@ -124,7 +124,7 @@ Also: `is_full`, `empty_for_sec`, `releases_in_sec`, and `should_warn` / `should
 |---|---|---|
 | `POST /rest/v1/rpc/ingest_event` | board, simulator | stores a board message, reacts immediately (release / warn) |
 | `POST /rest/v1/rpc/create_booking` `{room_id, user_id, start_at, end_at, title}` | UI | books a room; rule violations return the message below |
-| `POST /rest/v1/rpc/cancel_booking` `{booking_id, user_id}` | UI ("Cancel", "Undo") | cancels own booking (60+ min before start) |
+| `POST /rest/v1/rpc/cancel_booking` `{booking_id, user_id}` | UI ("Cancel", "Undo") | cancels own booking, at any time |
 | `GET /rest/v1/v_room_status?floor_id=eq.Z.3` | UI | live status per room |
 | `GET /rest/v1/rooms`, `floors`, `buildings`, `bookings`, `booking_log`, `room_state`, `users`, `settings` | UI | read only |
 
@@ -141,9 +141,9 @@ directly, and `devices` (tokens) and `occupancy_events` (raw data) are not reada
 | no overlap | `Room is already booked at this time` |
 | gap to neighbours 0 or ≥ 30 min | `Would leave a gap shorter than the minimum next to another booking` |
 | one active booking per user | `You already have an active booking` |
-| change or cancel only 60+ min before start | `Changes are locked less than 60 minutes before start` |
+| change the time only 60+ min before start (cancel: any time) | `Changes are locked less than 60 minutes before start` |
 | closed bookings stay closed | `This booking is already closed` |
-| (create_booking only) not in the past | `Booking cannot start in the past` |
+| (create_booking / update_booking) start at least 30 min from now (`min_lead_min`) | `Book at least 30 minutes before the start` |
 
 ## Background jobs
 

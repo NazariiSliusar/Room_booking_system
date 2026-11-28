@@ -52,7 +52,7 @@
     const dayStart = at(date).getTime();
     const setting = (key, fallback) => { const s = settings.find(x => x.key === key); return s ? s.value : fallback; };
     return { buildings, floors, floorById: byId(floors), rooms: byId(rooms), status: byId(status, 'room_id'), bookings, dayStart,
-             minGapMin: setting('min_gap_min', 30), lockMin: setting('edit_lock_min', 60) };
+             minGapMin: setting('min_gap_min', 30), lockMin: setting('edit_lock_min', 60), leadMin: setting('min_lead_min', 30) };
   }
 
   function roomView(c, id) {
@@ -111,7 +111,7 @@
   // nowMin: minutes from the start of the shown day (null when another day is shown)
   const dayInfo = c => {
     const nowMin = (Date.now() - c.dayStart) / 60000;
-    return { nowMin: nowMin >= 0 && nowMin < 1440 ? nowMin : null, minGapMin: c.minGapMin, lockMin: c.lockMin };
+    return { nowMin: nowMin >= 0 && nowMin < 1440 ? nowMin : null, minGapMin: c.minGapMin, lockMin: c.lockMin, leadMin: c.leadMin };
   };
 
   const pickSelected = (rooms, id) => rooms.find(v => v && v.id === id) || rooms.find(v => v && v.status === 'ghost') || rooms.find(Boolean);
