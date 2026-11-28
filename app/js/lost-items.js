@@ -3,7 +3,7 @@
 //   "Report" (found / lost + short description) and "Returned" per item.
 // - Map: a red ring on rooms that have open items; List: a small "lost & found" chip.
 // Data: table lost_items (read with the anon key), writes via rpc report_lost_item / resolve_lost_item
-// (migration 20261128001200_lost_items.sql). Self-contained: only needs App (bind.js) and APP_CONFIG.
+// (migration 20261128001300_lost_items.sql). Needs App (bind.js) and js/live-data.js.
 (function () {
   const App = (window.App = window.App || {});
   App.afterRender = App.afterRender || [];
@@ -15,19 +15,7 @@
   const SVG = 'http://www.w3.org/2000/svg';
   // styles: css/lost-items.css
 
-  async function rest(path, body) {
-    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${path}`, {
-      method: body ? 'POST' : 'GET',
-      headers: { apikey: cfg.supabaseAnonKey, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!res.ok) {
-      let msg = `HTTP ${res.status}`;
-      try { msg = (await res.json()).message || msg; } catch (_) { /* keep the status */ }
-      throw new Error(msg);
-    }
-    return res.status === 204 ? null : res.json();
-  }
+  const rest = (path, body) => window.LiveData.rest(path, body);   // one Supabase helper for the whole app
 
   const ago = iso => {
     const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
