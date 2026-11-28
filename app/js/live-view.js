@@ -255,7 +255,7 @@
     panel.dataset.scale = String(scale);
     panel.classList.toggle('talking', !!sel.voice);
     panel.querySelectorAll('.noise-bars i').forEach((bar, i) => bar.classList.toggle('on', i < scale));
-    panel.setAttribute('aria-label', `Noise ${scale} of 5, ${sel.noiseLabel || ''}, ${sel.noiseDb ?? '?'} dB${sel.voice ? ', people talking' : ''}`);
+    panel.setAttribute('aria-label', `Noise ${scale} of 5, ${sel.noiseLabel || ''}${sel.voice ? ', people talking' : ''}`);
   }
 
   function paintCamera(data) {

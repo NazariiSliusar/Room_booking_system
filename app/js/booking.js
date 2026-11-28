@@ -231,14 +231,35 @@
   }
   if (alertId && window.Alerts) window.Alerts.read(alertId).catch(err => console.error('Alerts:', err));   // opened = seen
 
-  function showToast(ok, text) {
+  // Pop-up notification (top-right). Success hides itself after 8 s (Undo stays possible in My bookings);
+  // errors stay until closed. Hovering pauses the auto-hide.
+  const toastTitle = $('booking-toast-title'), toastLink = $('booking-toast-link'), toastClose = $('booking-toast-close');
+  let toastTimer = null;
+  const TOAST_MS = 8000;
+  function hideToast() { clearTimeout(toastTimer); toast.style.display = 'none'; toast.classList.remove('is-timing'); }
+  function showToast(ok, text, title) {
+    clearTimeout(toastTimer);
+    if (toastTitle) toastTitle.textContent = title || (ok ? 'Booked' : 'Not saved');
     toastText.textContent = text;
     toastIcon.setAttribute('icon', ok ? 'lucide:check-circle' : 'lucide:alert-circle');
     toastIcon.classList.toggle('text-status-free', ok);
     toastIcon.classList.toggle('text-status-occupied', !ok);
     undo.style.display = ok ? '' : 'none';
+    if (toastLink) toastLink.style.display = ok ? '' : 'none';
+    toast.classList.toggle('is-error', !ok);
+    toast.classList.remove('is-timing');
+    toast.style.display = 'none';
+    void toast.offsetWidth;                                  // restart the slide-in animation
     toast.style.display = '';
+    if (ok) {
+      toast.style.setProperty('--toast-ms', `${TOAST_MS}ms`);
+      toast.classList.add('is-timing');
+      toastTimer = setTimeout(hideToast, TOAST_MS);
+    }
   }
+  if (toastClose) toastClose.addEventListener('click', hideToast);
+  toast.addEventListener('mouseenter', () => { if (toast.classList.contains('is-timing')) { clearTimeout(toastTimer); toast.querySelector('.booking-toast-timer').style.animationPlayState = 'paused'; } });
+  toast.addEventListener('mouseleave', () => { if (toast.classList.contains('is-timing')) { toast.querySelector('.booking-toast-timer').style.animationPlayState = ''; toastTimer = setTimeout(hideToast, 3000); } });
 
   // Edit mode (booking.html?room=…&date=…&edit=<booking id>, opened from My bookings): same form, saves a change.
   const editId = window.App.state.edit;
@@ -273,7 +294,7 @@
     try {
       if (editId) {
         await window.Api.updateBooking({ ...booking, id: editId });
-        showToast(true, `Booking changed: ${booking.room}, ${booking.start}–${booking.end}`);
+        showToast(true, `${booking.room} · ${booking.start}–${booking.end}`, 'Booking changed');
         undo.style.display = 'none';                       // nothing to undo for a change; edit again instead
       } else {
         saved = await window.Api.createBooking(booking);
@@ -284,7 +305,7 @@
           catch (err) { console.error('Could not open the booking for join requests:', err); joinNote = ' Join requests could not be turned on.'; }
         }
         // Undo = cancel, which is allowed at any time.
-        showToast(true, `Booking confirmed: ${booking.title ? `"${booking.title}", ` : ''}${booking.room}, ${booking.start}–${booking.end}` + joinNote);
+        showToast(true, `${booking.title ? `"${booking.title}" · ` : ''}${booking.room} · ${booking.date === todayIso() ? 'Today' : new Date(`${booking.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ${booking.start}–${booking.end}` + joinNote, 'Room booked');
       }
     } catch (err) {
       console.error('Booking failed:', err);

@@ -12,3 +12,19 @@ html { background-color: #F5F7FA; }
 .timeline-ticks { background-image: linear-gradient(to right, rgba(217, 223, 231, 0.3) 1px, transparent 1px); background-size: 2.0833% 100%; }
 /* Until bind.js has the first data, show only the sidebar: the designed stub values must not flash. */
 body:not(.ready) > div > :not(aside) { visibility: hidden; }
+
+/* Pop-up notification after "Confirm booking" (booking.js showToast) */
+.booking-toast {
+  position: fixed; top: 24px; right: 24px; z-index: 60; width: min(420px, calc(100vw - 32px));
+  display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 18px;
+  background: #082A59; color: white; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 18px 40px rgba(8, 42, 89, .35);
+  animation: toast-in .35s cubic-bezier(.22, 1, .36, 1);
+}
+.booking-toast-icon { font-size: 26px; flex-shrink: 0; margin-top: 1px; }
+.booking-toast-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #1E9E5A; transform-origin: left; }
+.booking-toast.is-timing .booking-toast-timer { animation: toast-timer var(--toast-ms, 8000ms) linear forwards; }
+.booking-toast.is-error .booking-toast-timer { background: #D64545; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes toast-timer { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .booking-toast, .booking-toast-timer { animation: none !important; } }
