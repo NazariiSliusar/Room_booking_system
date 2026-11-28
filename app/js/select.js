@@ -13,20 +13,6 @@
   };
   const BADGE = 'px-3 py-1.5 rounded-md flex items-center gap-1.5 font-semibold text-sm';
 
-  const style = document.createElement('style');
-  style.textContent = `
-    [data-room] { cursor: pointer; }
-    div[data-room].is-selected, div[data-room].is-selected > div:first-child, tr[data-room].is-selected { background: #E6EEF9; }
-    div[data-room].is-selected [data-field$=".id"], tr[data-room].is-selected [data-field$=".room"] { color: #0B3A7A; }
-    tr[data-room].is-selected td:first-child { box-shadow: inset 4px 0 0 #0B3A7A; }
-    g.room.is-selected > rect { stroke: #0B3A7A !important; stroke-width: 5; }
-    [data-room]:focus-visible { outline: 2px solid #0B3A7A; outline-offset: -2px; }
-    #right-panel-book-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
-    @keyframes book-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
-    .is-shaking { animation: book-shake .4s ease-in-out; }
-    @media (prefers-reduced-motion: reduce) { .is-shaking { animation: none; } }`;
-  document.head.appendChild(style);
-
   // Why the selected room cannot be booked right now, or null if it can:
   // - full: the head count reached the seat count (people without a booking do not block a booking for later);
   // - ghost: it is still booked until the empty booking is released automatically.

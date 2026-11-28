@@ -6,40 +6,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            primary: '#0B3A7A',
-            'primary-dark': '#082A59',
-            'primary-tint': '#E6EEF9',
-            bg: '#F5F7FA',
-            surface: '#FFFFFF',
-            border: '#D9DFE7',
-            text: '#1B2430',
-            'text-secondary': '#5B6675',
-            status: {
-              free: '#1E9E5A',
-              reserved: '#6B4FBB',
-              occupied: '#D64545',
-              ghost: '#E0A100',
-            }
-          },
-          spacing: {
-            '1': '4px', '2': '8px', '3': '12px', '4': '16px', '6': '24px', '8': '32px', '12': '48px',
-          },
-          borderRadius: {
-            'sm': '6px', DEFAULT: '8px', 'md': '8px', 'lg': '12px',
-          }
-        }
-      }
-    }
-  </script>
+  <script src="js/tailwind-config.js"></script>
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/room-panel.css">
+  <link rel="stylesheet" href="css/lost-items.css">
 </head>
 <body data-page="list">
   <div class="min-h-screen bg-bg flex overflow-hidden">
@@ -66,22 +36,24 @@
       
       <header class="h-16 bg-surface border-b border-border flex items-center justify-between px-6 flex-shrink-0 z-10">
         <div id="filter-bar" class="flex items-center gap-4">
-          <label class="flex items-center gap-2 border border-border rounded-md px-3 py-1.5 bg-surface cursor-pointer hover:border-primary/50">
-            <iconify-icon icon="lucide:building-2" class="text-text-secondary"></iconify-icon>
+          <!-- the select fills the whole box (icons sit on top of it, click-through), so a click anywhere opens it -->
+          <label class="relative flex items-center border border-border rounded-md bg-surface cursor-pointer hover:border-primary/50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+            <iconify-icon icon="lucide:building-2" class="absolute left-3 text-text-secondary pointer-events-none"></iconify-icon>
             <span class="sr-only">Building</span>
-            <select id="filter-building" class="appearance-none bg-transparent text-sm font-medium pr-1 cursor-pointer focus:outline-none"></select>
-            <iconify-icon icon="lucide:chevron-down" class="text-text-secondary w-4 pointer-events-none"></iconify-icon>
+            <select id="filter-building" class="appearance-none bg-transparent text-sm font-medium pl-9 pr-9 py-1.5 cursor-pointer focus:outline-none"></select>
+            <iconify-icon icon="lucide:chevron-down" class="absolute right-3 text-text-secondary w-4 pointer-events-none"></iconify-icon>
           </label>
 
           <div id="filter-floor" role="group" aria-label="Floor" class="flex bg-bg p-1 rounded-md border border-border"></div>
 
           <div class="w-px h-6 bg-border mx-2"></div>
 
-          <label class="flex items-center gap-2 border border-border rounded-md px-3 py-1.5 bg-surface cursor-pointer hover:border-primary/50">
-            <iconify-icon icon="lucide:users" class="text-text-secondary"></iconify-icon>
+          <!-- the select fills the whole box (icons sit on top of it, click-through), so a click anywhere opens it -->
+          <label class="relative flex items-center border border-border rounded-md bg-surface cursor-pointer hover:border-primary/50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+            <iconify-icon icon="lucide:users" class="absolute left-3 text-text-secondary pointer-events-none"></iconify-icon>
             <span class="sr-only">Capacity</span>
-            <select id="filter-capacity" class="appearance-none bg-transparent text-sm font-medium pr-1 cursor-pointer focus:outline-none"></select>
-            <iconify-icon icon="lucide:chevron-down" class="text-text-secondary w-4 pointer-events-none"></iconify-icon>
+            <select id="filter-capacity" class="appearance-none bg-transparent text-sm font-medium pl-9 pr-9 py-1.5 cursor-pointer focus:outline-none"></select>
+            <iconify-icon icon="lucide:chevron-down" class="absolute right-3 text-text-secondary w-4 pointer-events-none"></iconify-icon>
           </label>
 
           <div class="flex items-center gap-2 ml-2">

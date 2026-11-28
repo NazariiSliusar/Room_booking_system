@@ -13,6 +13,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const icon = name => { const i = document.createElement('iconify-icon'); i.setAttribute('icon', name); return i; };
   const SVG = 'http://www.w3.org/2000/svg';
+  // styles: css/lost-items.css
 
   async function rest(path, body) {
     const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${path}`, {
@@ -37,14 +38,6 @@
   };
 
   // ------------------------------------------------------------ styles
-  const css = document.createElement('style');
-  css.textContent = `
-    .lost-ring { fill: white; stroke: #E04848; stroke-width: 3; }
-    .lost-ring-pulse { fill: none; stroke: #E04848; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: lost-pulse 2s ease-out infinite; }
-    @keyframes lost-pulse { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(2.2); } }
-    @media (prefers-reduced-motion: reduce) { .lost-ring-pulse { animation: none; opacity: 0; } }
-    #lost-dialog::backdrop { background: rgba(0,0,0,.4); }`;
-  document.head.append(css);
 
   // ------------------------------------------------------------ room panel card
   const noise = document.getElementById('panel-noise');

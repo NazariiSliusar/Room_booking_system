@@ -8,28 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            primary: '#0B3A7A',
-            'primary-dark': '#082A59',
-            'primary-tint': '#E6EEF9',
-            bg: '#F5F7FA',
-            surface: '#FFFFFF',
-            border: '#D9DFE7',
-            text: '#1B2430',
-            'text-secondary': '#5B6675',
-            status: { free: '#1E9E5A', reserved: '#6B4FBB', occupied: '#D64545', ghost: '#E0A100' }
-          },
-          spacing: { '1': '4px', '2': '8px', '3': '12px', '4': '16px', '6': '24px', '8': '32px', '12': '48px' },
-          borderRadius: { 'sm': '6px', DEFAULT: '8px', 'md': '8px', 'lg': '12px' }
-        }
-      }
-    }
-  </script>
+  <script src="js/tailwind-config.js"></script>
   <link rel="stylesheet" href="css/booking.css">
 </head>
 <body data-page="booking">
@@ -83,15 +62,16 @@
               </div>
               <p class="text-[11px] text-text-secondary mt-2">Optional. Shown on the timeline and on the room screen.</p>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[auto_1fr_1fr] gap-6">
               <div>
                 <label class="block text-xs font-bold text-text-secondary uppercase tracking-wider mb-2">Date</label>
-                <label id="booking-date-box" class="relative flex items-center gap-2 border border-border rounded-md px-3 py-2 bg-surface cursor-pointer hover:border-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+                <label id="booking-date-box" class="relative flex items-center gap-2 min-w-0 border border-border rounded-md px-3 py-2 bg-surface cursor-pointer hover:border-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
                   <iconify-icon icon="lucide:calendar" class="text-text-secondary"></iconify-icon>
-                  <span class="text-sm font-medium flex-1" data-field="form.date">-Today, Thu 27 Nov</span>
-                  <iconify-icon icon="lucide:chevron-down" class="text-text-secondary"></iconify-icon>
-                  <!-- the real date picker; invisible, covers the box so a click anywhere opens it -->
-                  <input id="booking-date" type="date" aria-label="Date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                  <span class="text-sm font-medium flex-1 min-w-0 whitespace-nowrap truncate" data-field="form.date">-Today, Thu 27 Nov</span>
+                  <iconify-icon icon="lucide:chevron-down" class="text-text-secondary shrink-0"></iconify-icon>
+                  <!-- the real date picker: invisible and click-through; a click on the box opens it with showPicker()
+                       (on Windows Chrome a click on the field itself only selects the day/month part) -->
+                  <input id="booking-date" type="date" aria-label="Date" tabindex="0" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
                 </label>
               </div>
               <div>
