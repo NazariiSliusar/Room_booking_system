@@ -9,4 +9,8 @@
 4. `firmware/esp32_people_count/`: Arduino IDE sketch, receives /frame, forwards to detector, sends count to Supabase.
 5. End-to-end: sender -> ESP32 -> detector -> Supabase, check `room_state` for the room.
 
-Tests: `py -m unittest discover -s detector`
+6. NFC on our board: `nfc/esp32_nfc_proxy.py <ESP32 IP>` on the laptop, `adb reverse tcp:8090 tcp:8090`,
+   in the NFC app Supabase URL = `http://127.0.0.1:8090`. Check: scan with a person on camera -> confirmed,
+   scan with nobody for 10 s -> rejected.
+
+Tests: `py -m unittest discover -s detector` and `py -m unittest discover -s nfc`

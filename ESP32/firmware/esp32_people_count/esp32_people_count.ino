@@ -12,6 +12,9 @@ static uint8_t frame[MAX_FRAME];
 static size_t frameLen = 0;
 static bool frameTooBig = false;
 static unsigned long lastPeopleMs = 0;
+static unsigned long lastFrameMs = 0;
+static unsigned long lastPersonMs = 0;  // camera only, voice does not confirm an NFC entry
+static const unsigned long NFC_CONFIRM_MS = 10000;
 
 static const int MIC_SCK = 33;
 static const int MIC_WS = 25;
@@ -82,22 +85,23 @@ static void sendToDb(int count) {
   if (occupied) lastPeopleMs = now;
 
   char noise[8] = "null";
+  char scale[8] = "null";
   char voiceJson[8] = "null";
   if (micOk && noiseDb >= 0) {
-    // shortcut: level 1-5 goes into noise_db until the database gets a noise_level column
     int level = constrain((int)floorf((noiseDb - NOISE_MIN_DB) / NOISE_STEP_DB) + 1, 1, 5);
-    snprintf(noise, sizeof(noise), "%d", level);
-    Serial.printf("noise %.1f dB -> level %d\n", noiseDb, level);
+    snprintf(noise, sizeof(noise), "%d", (int)constrain(lroundf(noiseDb), 0L, 120L));
+    snprintf(scale, sizeof(scale), "%d", level);
+    Serial.printf("noise %.1f dB -> scale %d\n", noiseDb, level);
     strcpy(voiceJson, voice ? "true" : "false");
   }
 
   char json[256];
   snprintf(json, sizeof(json),
            "{\"room\":\"%s\",\"people_count\":%d,\"occupied\":%s,\"empty_for_s\":%lu,\"sensor\":\"%s\","
-           "\"noise_db\":%s,\"voice\":%s,\"uptime_s\":%lu}",
+           "\"noise_db\":%s,\"noise_scale\":%s,\"voice\":%s,\"uptime_s\":%lu}",
            ROOM_KEY, count < 0 ? 0 : count, occupied ? "true" : "false",
            occupied ? 0UL : (now - lastPeopleMs) / 1000, count < 0 ? "stale" : "ok",
-           noise, voiceJson, now / 1000);
+           noise, scale, voiceJson, now / 1000);
 
   WiFiClientSecure tls;
   tls.setInsecure();  // shortcut: no certificate check, pin the Supabase CA if this leaves the hackathon
@@ -131,12 +135,42 @@ static void onFrameDone() {
     return;
   }
   int count = askDetector();
+  if (count >= 0) lastFrameMs = millis();
+  if (count > 0) lastPersonMs = millis();
   sendToDb(count);
   if (count < 0) {
     server.send(502, "text/plain", "detector failed");
   } else {
     server.send(200, "application/json", "{\"people_count\":" + String(count) + "}");
   }
+}
+
+static void nfcReject(int code, const char* why) {
+  String msg = String("{\"message\":\"Entry not confirmed by the board (") + ROOM_KEY + "): " + why + "\"}";
+  Serial.printf("nfc rejected: %s\n", why);
+  server.send(code, "application/json", msg);
+}
+
+// Same path and JSON as Supabase, so the NFC app only needs the proxy URL (ESP32/nfc/esp32_nfc_proxy.py).
+static void onNfcScan() {
+  unsigned long now = millis();
+  if (lastFrameMs == 0 || now - lastFrameMs > NFC_CONFIRM_MS) return nfcReject(503, "camera unavailable");
+  if (lastPersonMs == 0 || now - lastPersonMs > NFC_CONFIRM_MS) return nfcReject(403, "nobody seen in 10 s");
+
+  String url = SUPABASE_URL;
+  url.replace("ingest_board", "record_nfc_scan");
+  WiFiClientSecure tls;
+  tls.setInsecure();  // shortcut: no certificate check, same as sendToDb
+  HTTPClient http;
+  http.begin(tls, url);
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("apikey", SUPABASE_KEY);
+  int code = http.POST(server.arg("plain"));
+  String body = code > 0 ? http.getString() : "{\"message\":\"Supabase not reachable from the board\"}";
+  http.end();
+  if (code == 200 && body.startsWith("{")) body = String("{\"board_room\":\"") + ROOM_KEY + "\"," + body.substring(1);
+  Serial.printf("nfc %d: %s\n", code, body.c_str());
+  server.send(code > 0 ? code : 502, "application/json", body);
 }
 
 void setup() {
@@ -153,6 +187,7 @@ void setup() {
   }
   Serial.printf("\nESP32 at http://%s/frame\n", WiFi.localIP().toString().c_str());
   server.on("/frame", HTTP_POST, onFrameDone, onFrameChunk);
+  server.on("/rest/v1/rpc/record_nfc_scan", HTTP_POST, onNfcScan);
   server.begin();
 }
 
