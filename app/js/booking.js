@@ -31,6 +31,7 @@
     end.innerHTML = ends.map(m => `<option value="${hhmm(m)}">${hhmm(m)}</option>`).join('');
     end.value = hhmm(ends.includes(s + 60) ? s + 60 : ends[0]);
   }
+  let deadlineNote = null;                                 // the "change the time until …" line
   function updateSummary() {
     const s = toMin(start.value), e = toMin(end.value);
     setField('selection.time', `${start.value}–${end.value}`);
@@ -39,6 +40,21 @@
     setField('validation.minutes', e - s);
     const lock = (window.App.data && window.App.data.day && window.App.data.day.lockMin) || 60;
     setField('summary.changeDeadline', s - lock >= 0 ? hhmm(s - lock) : `${hhmm(s - lock + 1440)} the day before`);
+    // the change deadline already passed (a booking for today that starts within the lock time): say so
+    const deadline = document.querySelector('[data-field="summary.changeDeadline"]');
+    deadlineNote = deadlineNote || (deadline && deadline.closest('p'));
+    const note = deadlineNote;
+    if (note) {
+      if (!note.dataset.original) note.dataset.original = note.innerHTML;
+      const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+      const today = (window.App.state.date || todayIso()) === todayIso();
+      if (today && nowMin >= s - lock) {
+        note.textContent = `Book at least 30 min ahead. This booking starts in less than ${lock} min, so its time can't be changed later; you can cancel at any time.`;
+      } else if (!note.querySelector('[data-field="summary.changeDeadline"]')) {
+        note.innerHTML = note.dataset.original;           // back to "change the time until …"
+        setField('summary.changeDeadline', s - lock >= 0 ? hhmm(s - lock) : `${hhmm(s - lock + 1440)} the day before`);
+      }
+    }
   }
   // Start choices for the chosen day: from now (today) or from 07:00 (another day), on the 15-min grid.
   // Bookings must be made at least `leadMin` (settings.min_lead_min, 30) minutes before they start.
@@ -145,7 +161,8 @@
     const s = toMin(start.value), e = toMin(end.value);
     const overlap = bookings.filter(b => b.startMin < e && b.endMin > s);
     if (overlap.length) return overlap.every(b => b.mine) ? 'mine' : 'booked';
-    if (bookings.some(b => (s - b.endMin > 0 && s - b.endMin < gap) || (b.startMin - e > 0 && b.startMin - e < gap))) return 'gap';
+    const near = bookings.filter(b => (s - b.endMin > 0 && s - b.endMin < gap) || (b.startMin - e > 0 && b.startMin - e < gap));
+    if (near.length) return near.every(b => b.mine) ? 'gap-mine' : 'gap';
     return null;
   }
   function setCheck(ok, text) {
@@ -198,7 +215,9 @@
       raced ? 'Someone booked this time before you' : problem === 'booked' ? 'This time is already booked' : 'This time is too close to another booking',
       (raced ? 'It was free for a moment, but it is taken again. ' : '') +
       (problem === 'booked' ? 'Choose another time, or get one notification when this time can be booked again.'
+       : problem === 'gap-mine' ? `Bookings need ${gapMin} min between them, also next to your own booking. Choose another time.`
                             : `Bookings need ${gapMin} min between them. Choose another time, or get notified if the booking next to it goes away.`));
+    if (problem === 'gap-mine') { notifyBtn.style.display = 'none'; notifyDone.style.display = 'none'; }   // it is your own booking next to it
   }
   if (start && end && !isEdit) {
     start.addEventListener('change', () => setTimeout(checkSlot));   // after fillEnds() refilled the end times
