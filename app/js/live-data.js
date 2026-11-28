@@ -18,7 +18,10 @@
   const enc = encodeURIComponent;
   const todayIso = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   // shortcut: "YYYY-MM-DD HH:MM" is read in the browser's time zone; correct for users in Austria (Europe/Vienna).
-  const at = (date, hhmm = '00:00') => new Date(`${date}T${hhmm}:00`);
+  // '24:00' = midnight at the end of that day (a booking may run until midnight)
+  const at = (date, hhmm = '00:00') => hhmm === '24:00'
+    ? new Date(new Date(`${date}T00:00:00`).getTime() + 24 * 3600e3)
+    : new Date(`${date}T${hhmm}:00`);
 
   async function rest(path, body) {
     const { supabaseUrl, supabaseAnonKey } = cfg();

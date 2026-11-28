@@ -8,7 +8,7 @@
   if (window.APP_CONFIG.useStubs) return;
 
   const page = document.body.dataset.page;
-  const DAY_START = 8 * 60, DAY_END = 20 * 60;             // timelines show 08:00–20:00
+  const DAY_START = 0, DAY_END = 24 * 60;                  // timelines show the whole day, 00:00–24:00 (bookable any time)
   const ICON = { free: 'lucide:check-circle', reserved: 'lucide:calendar-clock', occupied: 'lucide:users', ghost: 'lucide:hourglass', offline: 'lucide:wifi-off' };
   const MAP_ICON = { free: 'i-check', reserved: 'i-clock', occupied: 'i-users', ghost: 'i-hourglass', offline: 'i-wifi-off' };
   const ROW_TEXT = { free: 'text-status-free', reserved: 'text-status-reserved', occupied: 'text-status-occupied', ghost: 'text-[#8A6400]', offline: 'text-text-secondary' };
@@ -190,7 +190,8 @@
     }
     nowLine(day, m => `${256 + (m - DAY_START) * PX}px`); // 256 px = room name column
     const sc = document.getElementById('tl-scroll');
-    if (sc && !scrolled && day.nowMin != null) { sc.scrollLeft = Math.max(0, (day.nowMin - DAY_START) * PX - 400); scrolled = true; }
+    // open at "now" today, at 08:00 on other days (the day is 24 h wide, so it scrolls)
+    if (sc && !scrolled) { sc.scrollLeft = Math.max(0, ((day.nowMin != null ? day.nowMin : 8 * 60 + 400 / PX) - DAY_START) * PX - 400); scrolled = true; }
   }
 
   // booking page preview: same idea in % of 08:00–20:00, plus "Your booking" following the chosen time
