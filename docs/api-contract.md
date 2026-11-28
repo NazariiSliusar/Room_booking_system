@@ -3,3 +3,22 @@
 
 # Room status
 free | reserved | occupied | ghost
+
+# NFC attendance
+`POST /rest/v1/rpc/assign_nfc_card`
+
+```json
+{"card_uid":"04A1B2C3","user_id":1,"active":true,"label":"Student card"}
+```
+
+Normalizes the UID and maps it to an existing user. The UID may contain colons or
+spaces; they are removed and letters are converted to uppercase.
+
+`POST /rest/v1/rpc/record_nfc_scan`
+
+```json
+{"card_uid":"04:A1:B2:C3","reader_id":"nfc-Z.3.03","reader_token":"optional"}
+```
+
+Unknown or inactive cards are rejected. Every accepted scan stores the user,
+reader, room (if the reader is linked to one), and the Supabase server time.
