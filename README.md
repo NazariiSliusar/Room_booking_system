@@ -6,6 +6,8 @@ Booking for shared campus study rooms, built for the Infineon **PSOC™ Edge E84
 
 **Live site:** https://room-booking-system.nazrii-sliusar.workers.dev/ (try [list](https://room-booking-system.nazrii-sliusar.workers.dev/list), [map](https://room-booking-system.nazrii-sliusar.workers.dev/map), [room screen](https://room-booking-system.nazrii-sliusar.workers.dev/room-screen))
 
+**Presentation:** https://bobikbib.github.io/ai-campus-pulse-firmware/ (click, space or → for the next step, F for full screen; the same page is in [`presentation/`](presentation))
+
 **Contents:** [Features](#key-features) · [How it works](#how-it-works) · [Structure](#project-structure) ·
 [Getting started](#getting-started) · [Testing](#testing) · [Booking rules](#booking-rules) ·
 [Hardware](#hardware-and-data-flow) · [Privacy](#security-and-privacy) · [Status](#limitations--project-status) ·
@@ -58,6 +60,7 @@ flowchart LR
 | [`ESP32/`](ESP32) | ESP32 sketch, people detector, webcam sender, NFC proxy |
 | [`android-nfc-reader/`](android-nfc-reader) | Android app that reads a student card UID |
 | [`docs/`](docs) | Database, booking rules, API contract |
+| [`presentation/`](presentation) | Hackathon slides as one page (open `index.html` in a browser) |
 
 Stack: HTML, vanilla JS, Tailwind CDN · Supabase (PostgreSQL, PostgREST, pg_cron) · C11 · Python 3 ·
 Arduino (ESP32) · Kotlin (Android).

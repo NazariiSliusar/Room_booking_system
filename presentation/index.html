@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Campus Room Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600;700&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#071D40;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+:root {
+  --navy: #0B2A5B;
+  --ink: #14213D;
+  --light: #F5F7FA;
+  --soft: #4A5568;
+  --green: #2E9E5B;
+  --amber: #B07A00;
+  --line: #D9E0EA;
+  --card: #FBFBF8;
+  --mist: #BFD0EA;
+}
+body { font-family: 'Inter', Arial, sans-serif; color: var(--ink); }
+section {
+  padding: 128px;
+  background: var(--light);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; letter-spacing: -1px; }
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 3px; color: var(--green); }
+.title { font-size: 72px; font-weight: 700; line-height: 1.1; margin-top: 16px; color: var(--ink); }
+
+/* problem */
+.dark { background: var(--navy); color: var(--light); justify-content: space-between; }
+.dark .eyebrow { color: #7FD6A3; }
+.big { font-size: 120px; font-weight: 700; line-height: 1.05; color: var(--light); }
+.big .accent { color: #9FC2FF; }
+.ghost { display: flex; align-items: center; gap: 48px; background: var(--card); border-radius: 24px; padding: 32px 48px; align-self: flex-start; }
+.ghost .room { font-size: 32px; font-weight: 700; color: var(--ink); }
+.ghost .booked { font-size: 28px; font-weight: 600; color: #6B4FD0; }
+.ghost .zero { font-size: 32px; font-weight: 700; color: var(--soft); }
+.team { font-size: 24px; color: var(--mist); }
+.anim-1 { animation: rise 600ms ease-out both; }
+.anim-2 { animation: rise 600ms ease-out 250ms both; }
+.anim-3 { animation: rise 600ms ease-out 550ms both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+/* solution */
+.split { display: grid; grid-template-columns: 560px 1fr; gap: 64px; align-items: center; flex: 1; margin-top: 48px; }
+.lead { font-size: 32px; line-height: 1.4; color: var(--soft); }
+.rule { font-size: 44px; font-weight: 700; line-height: 1.15; color: var(--ink); margin-top: 40px; font-family: 'Space Grotesk', Arial, sans-serif; }
+.rule .accent { color: var(--green); }
+.rule .ghost-word { color: var(--amber); }
+.shot { width: 1040px; height: 585px; object-fit: contain; border-radius: 16px; border: 2px solid var(--line); background: var(--card); box-shadow: 0 24px 48px rgba(11,42,91,0.16); }
+
+.split2 { display: grid; grid-template-columns: 1fr 1048px; gap: 56px; align-items: center; margin-top: 24px; }
+.gallery { display: grid; grid-template-columns: 512px 512px; gap: 16px 24px; }
+.shot2 { width: 512px; height: 288px; object-fit: contain; border-radius: 12px; border: 2px solid var(--line); background: var(--card); box-sizing: border-box; }
+.cap { font-size: 24px; font-weight: 600; color: var(--ink); margin-top: 8px; }
+.g1 { animation: rise 500ms ease-out both; }
+.g2 { animation: rise 500ms ease-out 120ms both; }
+.g3 { animation: rise 500ms ease-out 240ms both; }
+.g4 { animation: rise 500ms ease-out 360ms both; }
+
+/* click-to-zoom screenshots: each click shows the next one big, the previous one hides */
+.zoom { position: absolute; left: 128px; top: 128px; width: 1664px; height: 824px; box-sizing: border-box; background: var(--light); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.zoom img { width: 1376px; height: 774px; object-fit: contain; border-radius: 16px; border: 2px solid var(--line); background: var(--card); box-sizing: border-box; box-shadow: 0 24px 48px rgba(11,42,91,0.18); }
+.zoom .zcap { font-size: 32px; font-weight: 700; color: var(--ink); margin-top: 16px; font-family: 'Space Grotesk', Arial, sans-serif; }
+.zoom.fragment { opacity: 0; transition: opacity 250ms ease-out; }
+.zoom.fragment.visible { opacity: 0; }
+.zoom.fragment.current-fragment { opacity: 1; }
+
+/* how */
+.diagram { position: relative; width: 1664px; height: 410px; margin-top: 56px; }
+.node { position: absolute; width: 320px; height: 150px; box-sizing: border-box; border-radius: 18px; background: var(--card); border: 2px solid var(--line); padding: 24px 28px; }
+.node .n1 { font-size: 32px; font-weight: 700; color: var(--ink); font-family: 'Space Grotesk', Arial, sans-serif; }
+.node .n2 { font-size: 24px; color: var(--soft); margin-top: 6px; }
+.node.board { background: var(--green); border-color: var(--green); }
+.node.board .n1 { color: #FBFBF8; }
+.node.board .n2 { color: #E6F6EC; }
+.node.nfc { border-style: dashed; }
+.node.pc { border-color: var(--navy); border-width: 3px; }
+.wire-label { position: absolute; font-size: 24px; font-weight: 600; color: var(--navy); }
+x-connector { color: var(--navy); border-width: 4px; }
+.notes { display: flex; gap: 48px; margin-top: 48px; }
+.note { flex: 1; font-size: 28px; line-height: 1.4; color: var(--soft); border-left: 6px solid var(--green); padding-left: 24px; }
+.note b { color: var(--ink); }
+.d1 { animation: rise 500ms ease-out both; }
+.d2 { animation: rise 500ms ease-out 150ms both; }
+.d3 { animation: rise 500ms ease-out 300ms both; }
+.d4 { animation: rise 500ms ease-out 450ms both; }
+
+/* features */
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 40px; margin-top: 64px; }
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 48px 40px; }
+.card x-icon { width: 72px; height: 72px; color: var(--green); }
+.card h3 { font-size: 44px; font-weight: 700; margin-top: 32px; color: var(--ink); }
+.card .body { font-size: 28px; line-height: 1.45; color: var(--soft); margin-top: 16px; }
+.card-head { display: flex; align-items: center; gap: 16px; }
+.card .card-head x-icon { width: 48px; height: 48px; }
+.card .card-head h3 { margin-top: 0; }
+.card .thumb { width: 440px; height: 248px; object-fit: contain; border-radius: 12px; border: 2px solid var(--line); background: var(--light); box-sizing: border-box; margin-top: 24px; }
+.c1 { animation: rise 500ms ease-out both; }
+.c2 { animation: rise 500ms ease-out 150ms both; }
+.c3 { animation: rise 500ms ease-out 300ms both; }
+
+section{position:absolute;inset:0;width:1920px;height:1080px;display:none}
+section.active{display:flex;animation:slidein 350ms ease-out}
+@keyframes slidein{from{opacity:0}to{opacity:1}}
+section h1,section h2,section h3,section p{margin:0}
+x-icon{display:inline-block;color:var(--green)} x-icon svg{width:100%;height:100%;display:block}
+.wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#hint{position:fixed;right:14px;bottom:10px;font:13px Inter,Arial,sans-serif;color:#8FA3C2;opacity:.8;user-select:none}
+</style></head><body>
+<div id="stage">
+<section id="problem" class="dark" data-transition="fade">
+<p class="eyebrow">SMART CAMPUS ROOM ASSISTANT</p>
+<h1 class="big anim-1">Rooms get booked…<br><span class="accent">and then sit empty.</span></h1>
+<div class="ghost anim-2">
+<p class="room">Z.3.04b · Group room</p>
+<p class="booked">Booked 10:00 – 12:00</p>
+<p class="zero">0 people</p>
+</div>
+<p class="team anim-3">Maksatmurad · Nazarii · Zlata · Volodymyr</p>
+</section>
+
+<section id="solution" data-transition="fade">
+<p class="eyebrow">OUR SOLUTION</p>
+<h2 class="title">Every room, live</h2>
+<div class="split2">
+<div>
+<p class="lead">The website shows who is in each room, how loud it is (1–5) and whether the camera is on.</p>
+<p class="rule">Booked but nobody came? <span class="ghost-word">It’s a ghost booking.</span> <span class="accent">After 45 min the room is released automatically.</span></p>
+</div>
+<div class="gallery">
+<div class="g1"><img class="shot2" src="img/h_timeline.png" alt="Timeline view: every room of floor 3 with its bookings over the day"><p class="cap">Timeline</p></div>
+<div class="g2"><img class="shot2" src="img/h_map.png" alt="Map view: floor plan with free and occupied rooms and people counts"><p class="cap">Map</p></div>
+<div class="g3"><img class="shot2" src="img/h_list.png" alt="List view: rooms sorted by status with seats, people and a Book button"><p class="cap">List</p></div>
+<div class="g4"><img class="shot2" src="img/h_mybookings.png" alt="My bookings: today, upcoming, availability alerts and history"><p class="cap">My bookings</p></div>
+</div>
+</div>
+<div class="zoom fragment"><img src="img/h_timeline.png" alt="Timeline view, enlarged"><p class="zcap">Timeline · the red line is “now”, the yellow block is a ghost booking</p></div>
+<div class="zoom fragment"><img src="img/h_map.png" alt="Map view, enlarged"><p class="zcap">Map · Z.3.01c is a ghost: booked, nobody there, released in 19 min</p></div>
+<div class="zoom fragment"><img src="img/h_list.png" alt="List view, enlarged"><p class="zcap">List</p></div>
+<div class="zoom fragment"><img src="img/h_mybookings.png" alt="My bookings, enlarged"><p class="zcap">My bookings</p></div>
+</section>
+
+<section id="how" data-transition="fade">
+<p class="eyebrow">HOW IT WORKS</p>
+<h2 class="title">From sensor to website</h2>
+<div class="diagram">
+<div class="node d1" style="left:0px; top:0px;"><p class="n1">Camera + mic</p><p class="n2">in the room</p></div>
+<div class="node board d2" style="left:448px; top:0px;"><p class="n1">Sensor board</p><p class="n2">collects the data</p></div>
+<div class="node d3" style="left:896px; top:0px;"><p class="n1">Database</p><p class="n2">Supabase, rules</p></div>
+<div class="node d4" style="left:1344px; top:0px;"><p class="n1">Website</p><p class="n2">+ screen at the door</p></div>
+<div class="node nfc d1" style="left:0px; top:260px;"><p class="n1">Card + gateway</p><p class="n2">NFC check-in</p></div>
+<div class="node pc d3" style="left:896px; top:260px;"><p class="n1">Computer</p><p class="n2">our AI model</p></div>
+<x-connector x1="320" y1="75" x2="448" y2="75" head="end"></x-connector>
+<x-connector x1="768" y1="75" x2="896" y2="75" head="end"></x-connector>
+<x-connector x1="1216" y1="75" x2="1344" y2="75" head="end"></x-connector>
+<x-connector x1="320" y1="335" x2="540" y2="150" route="hv" head="end"></x-connector>
+<x-connector x1="740" y1="150" x2="896" y2="300" route="vh" head="end"></x-connector>
+<x-connector x1="896" y1="370" x2="640" y2="150" route="hv" head="end"></x-connector>
+<p class="wire-label" style="left:756px; top:196px; width:130px;">frame</p>
+<p class="wire-label" style="left:660px; top:378px; width:230px;">people count</p>
+</div>
+<div class="notes">
+<p class="note"><b>Test mode:</b> the board is too weak for our model, so it sends each frame to a computer. The model counts people and sends the number back to the board.</p>
+<p class="note"><b>Only numbers reach the database.</b> No images, no audio. The camera sleeps when nothing happens.</p>
+</div>
+</section>
+
+<section id="features">
+<p class="eyebrow">MORE THAN BOOKING</p>
+<h2 class="title">Built for shared rooms</h2>
+<div class="cards">
+<div class="card c1">
+<div class="card-head"><x-icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg></x-icon><h3>NFC check-in</h3></div>
+<p class="body">Tap your student card at the door. The board’s camera confirms that someone really came in.</p>
+<img class="thumb" src="img/nfc_real_c.png" alt="Real camera frame: our model detects 5 people; the board log confirms the NFC card and saves the entry">
+</div>
+<div class="card c2">
+<div class="card-head"><x-icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></x-icon><h3>Join requests</h3></div>
+<p class="body">Others can ask to join your session. Accept or decline on the screen at the door.</p>
+<img class="thumb" src="img/room_screen.png" alt="Room screen with a join request from Lena and Accept and Decline buttons">
+</div>
+<div class="card c3">
+<div class="card-head"><x-icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></x-icon><h3>Lost &amp; found</h3></div>
+<p class="body">Report a forgotten item. The room shows it on the map until it’s picked up.</p>
+<img class="thumb" src="img/g_lost.png" alt="Map with a lost item marker on room Z.3.04b and the Lost and found list">
+</div>
+</div>
+<div class="zoom fragment"><img src="img/nfc_real_c.png" alt="Real camera frame with 5 people detected and the NFC entry log, enlarged"><p class="zcap">NFC check-in: our model sees 5 people, so the card scan is confirmed and saved</p></div>
+<div class="zoom fragment"><img src="img/g_join_form.png" alt="Request to join form in the room panel, enlarged"><p class="zcap">1 · A student asks to join “Exam prep”</p></div>
+<div class="zoom fragment"><img src="img/g_join_sent.png" alt="Request sent, waiting for the room to answer, enlarged"><p class="zcap">2 · The request waits for the room</p></div>
+<div class="zoom fragment"><img src="img/room_screen.png" alt="Room screen at the door with Accept and Decline, enlarged"><p class="zcap">3 · The group accepts on the screen at the door</p></div>
+<div class="zoom fragment"><img src="img/g_join_accepted.png" alt="Request accepted, a seat is yours, enlarged"><p class="zcap">4 · Accepted: come in, a seat is yours</p></div>
+<div class="zoom fragment"><img src="img/g_lost.png" alt="Lost and found on the map and in the room panel, enlarged"><p class="zcap">Lost &amp; found: marked on the map until it’s picked up</p></div>
+</section>
+
+</div>
+<div id="hint"></div>
+<script>
+(function () {
+  const stage = document.getElementById('stage'), hint = document.getElementById('hint');
+  const slides = [...stage.querySelectorAll('section')];
+  // connectors of the diagram: straight, hv (across then down), vh (down then across), arrow at the end
+  for (const c of document.querySelectorAll('x-connector')) {
+    const host = c.parentElement, NS = 'http://www.w3.org/2000/svg';
+    let svg = host.querySelector(':scope > svg.wires');
+    if (!svg) {
+      svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'wires');
+      svg.setAttribute('width', host.offsetWidth || 1664); svg.setAttribute('height', host.offsetHeight || 410);
+      svg.innerHTML = '<defs><marker id="ah" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L12,6 L0,12 Z" fill="#0B2A5B"/></marker></defs>';
+      host.append(svg);
+    }
+    const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(k => +c.getAttribute(k));
+    const r = c.getAttribute('route') || 'straight';
+    const pts = r === 'hv' ? [[x1, y1], [x2, y1], [x2, y2]] : r === 'vh' ? [[x1, y1], [x1, y2], [x2, y2]] : [[x1, y1], [x2, y2]];
+    const pl = document.createElementNS(NS, 'polyline');
+    pl.setAttribute('points', pts.map(p => p.join(',')).join(' '));
+    pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', '#0B2A5B'); pl.setAttribute('stroke-width', '4');
+    pl.setAttribute('marker-end', 'url(#ah)');
+    svg.append(pl); c.remove();
+  }
+  let i = 0, step = 0;
+  const frags = s => [...s.querySelectorAll('.fragment')];
+  function show(n, atEnd) {
+    slides.forEach(s => s.classList.remove('active'));
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    const fs = frags(slides[i]);
+    fs.forEach(f => f.classList.remove('visible', 'current-fragment'));
+    step = 0;
+    if (atEnd) { fs.forEach(f => f.classList.add('visible')); step = fs.length; if (fs.length) fs[fs.length - 1].classList.add('current-fragment'); }
+    void slides[i].offsetWidth; slides[i].classList.add('active');   // restarts the arrival animations
+    hint.textContent = `${i + 1} / ${slides.length}  ·  click, space or → for next · F full screen`;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  function next() {
+    const fs = frags(slides[i]);
+    if (step < fs.length) {
+      fs.forEach(f => f.classList.remove('current-fragment'));
+      fs[step].classList.add('visible', 'current-fragment'); step++;
+    } else if (i < slides.length - 1) show(i + 1);
+  }
+  function prev() {
+    const fs = frags(slides[i]);
+    if (step > 0) {
+      step--; fs[step].classList.remove('visible', 'current-fragment');
+      if (step > 0) fs[step - 1].classList.add('current-fragment');
+    } else if (i > 0) show(i - 1, true);
+  }
+  function fit() {
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `scale(${k}) translate(-50%, -50%)`;
+  }
+  addEventListener('resize', fit); fit();
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    else if (e.key === 'Home') show(0);
+  });
+  addEventListener('click', e => (e.clientX < innerWidth * 0.15 ? prev() : next()));
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body></html>
