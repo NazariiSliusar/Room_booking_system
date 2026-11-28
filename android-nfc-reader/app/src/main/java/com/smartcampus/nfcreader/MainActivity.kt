@@ -6,6 +6,7 @@ import android.content.Intent
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
@@ -31,8 +32,11 @@ class MainActivity : AppCompatActivity() {
         .connectTimeout(10, TimeUnit.SECONDS)
         .writeTimeout(10, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(10, TimeUnit.SECONDS)
         .build()
-    private val executor = Executors.newSingleThreadExecutor()
+    companion object {
+        private val executor = Executors.newSingleThreadExecutor()
+    }
 
     private var nfcAdapter: NfcAdapter? = null
     private var lastUid: String? = null
@@ -77,7 +81,9 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
-        handleIntent(intent)
+        if (savedInstanceState == null) {
+            handleIntent(intent)
+        }
     }
 
     override fun onResume() {
@@ -114,7 +120,7 @@ class MainActivity : AppCompatActivity() {
         val normalizedUid = uid.joinToString("") { byte ->
             "%02X".format(byte.toInt() and 0xff)
         }
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (normalizedUid == lastUid && now - lastScanMillis < 2000) {
             return
         }
@@ -230,11 +236,6 @@ class MainActivity : AppCompatActivity() {
         statusText.text = message
         val color = if (success) 0xFF1B5E20.toInt() else 0xFFB71C1C.toInt()
         statusText.setTextColor(color)
-    }
-
-    override fun onDestroy() {
-        executor.shutdownNow()
-        super.onDestroy()
     }
 
     private fun configPreferences(): SharedPreferences {

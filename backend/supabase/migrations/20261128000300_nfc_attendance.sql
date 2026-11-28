@@ -47,7 +47,7 @@ begin
   if uid = '' then
     raise exception 'card_uid is required';
   end if;
-  if session_user not in ('postgres', 'service_role') then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'Only a trusted service role can assign NFC cards';
   end if;
   if not exists (select 1 from users u where u.id = assign_nfc_card.user_id) then
@@ -129,13 +129,13 @@ begin
   );
 end $$;
 
-create function register_nfc_reader(reader_id text, room_id text default null, reader_token text)
+create function register_nfc_reader(reader_id text, room_id text, reader_token text)
 returns nfc_readers
 language plpgsql security definer set search_path = public as $$
 declare
   registered nfc_readers;
 begin
-  if session_user not in ('postgres', 'service_role') then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'Only a trusted service role can register NFC readers';
   end if;
   if coalesce(trim(register_nfc_reader.reader_id), '') = '' then
