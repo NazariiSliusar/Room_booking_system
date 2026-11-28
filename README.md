@@ -4,6 +4,8 @@ Booking for shared campus study rooms, built for the Infineon **PSOC™ Edge E84
 (University of Klagenfurt). An occupancy sensor releases **ghost bookings**: a booked room that stays empty for
 45 minutes becomes free again. Static website (HTML + JS, no build step) on a Supabase (PostgreSQL) database.
 
+**Live site:** https://room-booking-system.nazrii-sliusar.workers.dev/ (try [list](https://room-booking-system.nazrii-sliusar.workers.dev/list), [map](https://room-booking-system.nazrii-sliusar.workers.dev/map), [room screen](https://room-booking-system.nazrii-sliusar.workers.dev/room-screen))
+
 **Contents:** [Features](#key-features) · [How it works](#how-it-works) · [Structure](#project-structure) ·
 [Getting started](#getting-started) · [Testing](#testing) · [Booking rules](#booking-rules) ·
 [Hardware](#hardware-and-data-flow) · [Privacy](#security-and-privacy) · [Status](#limitations--project-status) ·
@@ -38,7 +40,10 @@ Sensor → `rpc/ingest_board` (every ~5 s) → database updates the room state a
 flowchart LR
   SIM["Simulator<br/>cp_sim + bridge"] -->|ingest_board| DB
   ESP["ESP32 + laptop detector"] -->|ingest_board| DB
-  PHONE["Android NFC app"] --> GW["NFC gateway<br/>(board confirms)"] -->|record_nfc_scan| DB
+  PHONE["Android NFC app"] -->|card UID| GW["NFC gateway<br/>(laptop)"]
+  GW -->|NFC uid| BOARD["Board<br/>(camera confirms a person)"]
+  BOARD -->|entry confirmed| GW
+  GW -->|record_nfc_scan| DB
   DB[("Supabase")] <-->|REST| WEB["Website + room screen"]
 ```
 
@@ -101,8 +106,9 @@ Enforced by the database (`check_booking` trigger and RPC functions); numbers li
 - Sensors send only numbers: people count, empty time, noise, voice yes/no, camera state. No images or audio.
 - PSOC Edge E84: AI runs on the board, frames stay there. The port is not yet built against the SDK.
 - ESP32 demo: webcam frames go over the local network to a detector on the laptop; only the count reaches Supabase.
-- NFC: the phone sends the card UID to a gateway; the board confirms a person on camera within 10 s; only then
-  `record_nfc_scan` stores the visit.
+- NFC: phone → gateway → board → gateway → database. The phone sends the card UID to the gateway
+  (`firmware/person-count/bridge/board_gateway.py`), the gateway passes it to the board, the board confirms a person
+  on camera within 10 s, and only then the gateway calls `record_nfc_scan` to store the visit.
 - Without hardware: website, rules and sensors (simulator) all work; NFC needs an Android phone.
 
 ## Security and privacy
