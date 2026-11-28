@@ -68,6 +68,7 @@
       people: pick(r.people), releasesIn: pick(r.releasesIn), emptyMinutes: pick(r.emptyMinutes),
       releasesAt: r.releasesAt, releaseTotalSec: r.releaseTotalSec, // live countdown (live-view.js)
       noiseLevel: r.noiseLevel, noiseDb: r.noiseDb, noiseLabel: r.noiseLabel, voice: r.voice, // noise panel (live-view.js)
+      noiseScale: r.noiseScale,
     };
     App.render(App.data);
     if (App.paintNoise) App.paintNoise(App.data);
