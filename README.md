@@ -105,6 +105,9 @@ Enforced by the database (`check_booking` trigger and RPC functions); numbers li
 
 - Sensors send only numbers: people count, empty time, noise, voice yes/no, camera state. No images or audio.
 - PSOC Edge E84: AI runs on the board, frames stay there. The port is not yet built against the SDK.
+- People detection uses a small segmentation model, because the board has little memory for a bigger one. On a
+  single frame it can be wrong, so the board checks the room every 5 seconds and the room status is decided only
+  after about a minute of collected data.
 - ESP32 demo: webcam frames go over the local network to a detector on the laptop; only the count reaches Supabase.
 - NFC: phone → gateway → board → gateway → database. The phone sends the card UID to the gateway
   (`firmware/person-count/bridge/board_gateway.py`), the gateway passes it to the board, the board confirms a person
