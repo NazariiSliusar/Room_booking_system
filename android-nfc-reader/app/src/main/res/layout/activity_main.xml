@@ -21,36 +21,22 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Configure once, then hold a registered student card to the back of the phone."
+            android:text="Connect the ESP32 and this phone to the same hotspot, then hold a registered student card to the back of the phone."
             android:textSize="15sp" />
 
         <EditText
-            android:id="@+id/supabaseUrl"
+            android:id="@+id/esp32Url"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Supabase URL"
+            android:hint="ESP32 address (for example http://192.168.43.25)"
             android:inputType="textUri" />
 
         <EditText
-            android:id="@+id/supabaseAnonKey"
+            android:id="@+id/localKey"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Supabase anon key"
-            android:inputType="textPassword" />
-
-        <EditText
-            android:id="@+id/readerId"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Reader ID"
-            android:inputType="text" />
-
-        <EditText
-            android:id="@+id/readerToken"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Reader secret"
+            android:hint="Local reader key"
             android:inputType="textPassword" />
 
         <Button

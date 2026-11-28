@@ -42,10 +42,8 @@ class MainActivity : AppCompatActivity() {
     private var lastUid: String? = null
     private var lastScanMillis = 0L
 
-    private lateinit var supabaseUrl: EditText
-    private lateinit var supabaseAnonKey: EditText
-    private lateinit var readerId: EditText
-    private lateinit var readerToken: EditText
+    private lateinit var esp32Url: EditText
+    private lateinit var localKey: EditText
     private lateinit var statusText: TextView
     private lateinit var cardUidText: TextView
 
@@ -53,10 +51,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        supabaseUrl = findViewById(R.id.supabaseUrl)
-        supabaseAnonKey = findViewById(R.id.supabaseAnonKey)
-        readerId = findViewById(R.id.readerId)
-        readerToken = findViewById(R.id.readerToken)
+        esp32Url = findViewById(R.id.esp32Url)
+        localKey = findViewById(R.id.localKey)
         statusText = findViewById(R.id.statusText)
         cardUidText = findViewById(R.id.cardUidText)
 
@@ -133,68 +129,55 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadConfiguration() {
         val prefs = configPreferences()
-        supabaseUrl.setText(
-            prefs.getString("supabase_url", "https://rymdfyoyeizpxgaxywjl.supabase.co")
-        )
-        supabaseAnonKey.setText(prefs.getString("supabase_anon_key", ""))
-        readerId.setText(prefs.getString("reader_id", "pixel8-nazar"))
-        readerToken.setText(prefs.getString("reader_token", ""))
+        esp32Url.setText(prefs.getString("esp32_url", ""))
+        localKey.setText(prefs.getString("local_key", ""))
     }
 
     private fun saveConfiguration() {
-        val url = supabaseUrl.text.toString().trim().trimEnd('/')
-        val anonKey = supabaseAnonKey.text.toString().trim()
-        val id = readerId.text.toString().trim()
-        val token = readerToken.text.toString()
+        val url = esp32Url.text.toString().trim().trimEnd('/')
+        val key = localKey.text.toString()
 
         val uri = try {
             URI(url)
         } catch (_: Exception) {
             null
         }
-        if (uri == null || uri.scheme?.lowercase() != "https" || uri.host.isNullOrBlank()) {
-            setStatus("Enter a valid HTTPS Supabase URL", false)
+        if (uri == null || uri.scheme?.lowercase() != "http" || !isPrivateAddress(uri.host)) {
+            setStatus("Enter the ESP32's local HTTP address from Serial Monitor", false)
             return
         }
-        if (anonKey.isEmpty() || id.isEmpty() || token.isEmpty()) {
-            setStatus("Fill in the anon key, reader ID, and reader secret", false)
+        if (key.length < 24) {
+            setStatus("Enter the local reader key configured in ESP32 firmware", false)
             return
         }
 
         configPreferences().edit()
-            .putString("supabase_url", url)
-            .putString("supabase_anon_key", anonKey)
-            .putString("reader_id", id)
-            .putString("reader_token", token)
+            .putString("esp32_url", url)
+            .putString("local_key", key)
             .apply()
 
-        setStatus("Configuration saved. Hold a registered card to the phone.", true)
+        setStatus("ESP32 address saved. Hold a registered card to the phone.", true)
     }
 
     private fun recordScan(uid: String) {
         val prefs = configPreferences()
-        val url = prefs.getString("supabase_url", "")?.trimEnd('/') ?: ""
-        val anonKey = prefs.getString("supabase_anon_key", "") ?: ""
-        val id = prefs.getString("reader_id", "") ?: ""
-        val token = prefs.getString("reader_token", "") ?: ""
+        val baseUrl = prefs.getString("esp32_url", "")?.trimEnd('/') ?: ""
+        val key = prefs.getString("local_key", "") ?: ""
 
-        if (url.isEmpty() || anonKey.isEmpty() || id.isEmpty() || token.isEmpty()) {
-            setStatus("Save the Supabase and reader configuration first", false)
+        if (baseUrl.isEmpty() || key.isEmpty()) {
+            setStatus("Save the ESP32 address and local key first", false)
             return
         }
 
         setStatus("Sending NFC scan...", true)
         val payload = JSONObject()
             .put("card_uid", uid)
-            .put("reader_id", id)
-            .put("reader_token", token)
             .toString()
 
         val request = Request.Builder()
-            .url("$url/rest/v1/rpc/record_nfc_scan")
+            .url("$baseUrl/scan")
             .post(payload.toRequestBody("application/json".toMediaType()))
-            .header("apikey", anonKey)
-            .header("Authorization", "Bearer $anonKey")
+            .header("X-Reader-Key", key)
             .build()
 
         executor.execute {
@@ -210,7 +193,7 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         val message = extractError(body)
                         runOnUiThread {
-                            setStatus("Scan rejected: $message", false)
+                            setStatus("ESP32 rejected scan: $message", false)
                         }
                     }
                 }
@@ -236,6 +219,19 @@ class MainActivity : AppCompatActivity() {
         statusText.text = message
         val color = if (success) 0xFF1B5E20.toInt() else 0xFFB71C1C.toInt()
         statusText.setTextColor(color)
+    }
+
+    private fun isPrivateAddress(host: String?): Boolean {
+        if (host.isNullOrBlank()) return false
+        if (host.endsWith(".local", ignoreCase = true)) return true
+
+        val parts = host.split(".")
+        if (parts.size != 4) return false
+        val octets = parts.map { it.toIntOrNull() ?: return false }
+        if (octets.any { it !in 0..255 }) return false
+        return octets[0] == 10 ||
+            (octets[0] == 172 && octets[1] in 16..31) ||
+            (octets[0] == 192 && octets[1] == 168)
     }
 
     private fun configPreferences(): SharedPreferences {
