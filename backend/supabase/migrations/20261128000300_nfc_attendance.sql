@@ -47,7 +47,7 @@ begin
   if uid = '' then
     raise exception 'card_uid is required';
   end if;
-  if current_user not in ('postgres', 'service_role') then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'Only a trusted service role can assign NFC cards';
   end if;
   if not exists (select 1 from users u where u.id = assign_nfc_card.user_id) then
@@ -129,6 +129,42 @@ begin
   );
 end $$;
 
+create function register_nfc_reader(reader_id text, room_id text, reader_token text)
+returns nfc_readers
+language plpgsql security definer set search_path = public as $$
+declare
+  registered nfc_readers;
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    raise exception 'Only a trusted service role can register NFC readers';
+  end if;
+  if coalesce(trim(register_nfc_reader.reader_id), '') = '' then
+    raise exception 'reader_id is required';
+  end if;
+  if coalesce(register_nfc_reader.reader_token, '') = '' then
+    raise exception 'reader_token is required';
+  end if;
+  if register_nfc_reader.room_id is not null
+     and not exists (select 1 from rooms r where r.id = register_nfc_reader.room_id) then
+    raise exception 'Unknown room_id %', register_nfc_reader.room_id;
+  end if;
+
+  insert into nfc_readers(id, room_id, name, token_hash)
+  values (
+    register_nfc_reader.reader_id,
+    register_nfc_reader.room_id,
+    register_nfc_reader.reader_id,
+    encode(sha256(convert_to(register_nfc_reader.reader_token, 'UTF8')), 'hex')
+  )
+  on conflict (id) do update set
+    room_id = excluded.room_id,
+    name = excluded.name,
+    token_hash = excluded.token_hash
+  returning * into registered;
+
+  return registered;
+end $$;
+
 create view v_nfc_attendance with (security_invoker = true) as
 select id, card_uid, user_id, user_display_name, reader_id, room_id, scanned_at, received_at
 from nfc_attendance;
@@ -143,6 +179,8 @@ revoke all on v_nfc_attendance from anon, authenticated;
 revoke execute on function normalize_card_uid(text) from public, anon, authenticated;
 revoke execute on function assign_nfc_card(text, bigint, boolean, text) from public, anon, authenticated;
 revoke execute on function record_nfc_scan(text, text, text) from public, anon, authenticated;
+revoke execute on function register_nfc_reader(text, text, text) from public, anon, authenticated;
 grant execute on function assign_nfc_card(text, bigint, boolean, text) to service_role;
 grant execute on function record_nfc_scan(text, text, text) to anon, authenticated;
+grant execute on function register_nfc_reader(text, text, text) to service_role;
 

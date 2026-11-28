@@ -24,3 +24,13 @@ restricted to the Supabase `service_role`.
 Unknown or inactive cards are rejected. Every accepted scan stores the user,
 reader, room (if the reader is linked to one), and the Supabase server time.
 Both `reader_id` and a matching configured reader token are required.
+
+An admin registers the phone or reader once with `service_role`:
+
+```sql
+select * from register_nfc_reader(
+  'pixel8-nazar',
+  'Z.3.03',
+  'generate-a-long-random-reader-secret'
+);
+```
