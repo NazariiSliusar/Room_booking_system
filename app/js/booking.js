@@ -31,6 +31,7 @@
     end.innerHTML = ends.map(m => `<option value="${hhmm(m)}">${hhmm(m)}</option>`).join('');
     end.value = hhmm(ends.includes(s + 60) ? s + 60 : ends[0]);
   }
+  let deadlineNote = null;                                 // the "change the time until …" line
   function updateSummary() {
     const s = toMin(start.value), e = toMin(end.value);
     setField('selection.time', `${start.value}–${end.value}`);
@@ -39,6 +40,21 @@
     setField('validation.minutes', e - s);
     const lock = (window.App.data && window.App.data.day && window.App.data.day.lockMin) || 60;
     setField('summary.changeDeadline', s - lock >= 0 ? hhmm(s - lock) : `${hhmm(s - lock + 1440)} the day before`);
+    // the change deadline already passed (a booking for today that starts within the lock time): say so
+    const deadline = document.querySelector('[data-field="summary.changeDeadline"]');
+    deadlineNote = deadlineNote || (deadline && deadline.closest('p'));
+    const note = deadlineNote;
+    if (note) {
+      if (!note.dataset.original) note.dataset.original = note.innerHTML;
+      const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+      const today = (window.App.state.date || todayIso()) === todayIso();
+      if (today && nowMin >= s - lock) {
+        note.textContent = `Book at least 30 min ahead. This booking starts in less than ${lock} min, so its time can't be changed later; you can cancel at any time.`;
+      } else if (!note.querySelector('[data-field="summary.changeDeadline"]')) {
+        note.innerHTML = note.dataset.original;           // back to "change the time until …"
+        setField('summary.changeDeadline', s - lock >= 0 ? hhmm(s - lock) : `${hhmm(s - lock + 1440)} the day before`);
+      }
+    }
   }
   // Start choices for the chosen day: from now (today) or from 07:00 (another day), on the 15-min grid.
   // Bookings must be made at least `leadMin` (settings.min_lead_min, 30) minutes before they start.
