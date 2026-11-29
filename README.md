@@ -133,7 +133,9 @@ Enforced by the database (`check_booking` trigger and RPC functions); numbers li
 
 - Stub values on the page: check `useStubs` and the key in `app/js/config.js`, and the browser console.
 - Join card or alerts missing: a migration is not applied to the database.
-- All rooms `offline`: no sensor is sending; start the simulator.
+- All rooms `offline`: no sensor is sending; start the simulator, or for a demo use the hidden switch on the site:
+  triple-click the sidebar title or press Ctrl/Cmd+Shift+S (or open a page with `?sim=on`). That browser tab then plays
+  the boards of all rooms until switched off (`app/js/demo-sim.js`); it is simulated data, not real sensors.
 
 ## Documentation and contribution
 
