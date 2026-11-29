@@ -9,15 +9,6 @@ window.STUB_DATA = {
     "filters": {
       "buildings": [
         {
-          "id": "B3",
-          "name": "-Building B3",
-          "floors": [
-            -1,
-            -2,
-            -3
-          ]
-        },
-        {
           "id": "Z",
           "name": "-Library (Z)",
           "floors": [
@@ -27,8 +18,8 @@ window.STUB_DATA = {
           ]
         }
       ],
-      "defaultBuilding": "B3",
-      "defaultFloor": -2
+      "defaultBuilding": "Z",
+      "defaultFloor": -3
     },
     "now": {
       "time": "-13:27"
@@ -300,15 +291,6 @@ window.STUB_DATA = {
     "filters": {
       "buildings": [
         {
-          "id": "B3",
-          "name": "-Building B3",
-          "floors": [
-            -1,
-            -2,
-            -3
-          ]
-        },
-        {
           "id": "Z",
           "name": "-Library (Z)",
           "floors": [
@@ -444,15 +426,6 @@ window.STUB_DATA = {
     },
     "filters": {
       "buildings": [
-        {
-          "id": "B3",
-          "name": "-Building B3",
-          "floors": [
-            -1,
-            -2,
-            -3
-          ]
-        },
         {
           "id": "Z",
           "name": "-Library (Z)",
