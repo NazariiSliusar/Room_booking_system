@@ -61,10 +61,12 @@
   body[data-page="list"] tbody > tr.is-selected { box-shadow: inset 0 0 0 2px #0B3A7A !important; } /* inset: the list box clips anything drawn outside a card */
   body[data-page="list"] tbody > tr > td:nth-child(1) { grid-area: room; }
   /* "3 / 4 seats": people now, then the room's seats */
-  body[data-page="list"] tbody > tr > td:nth-child(2) { grid-area: seats; font-size: 13px; color: #5B6675; align-self: center; padding-left: 4px !important; }
+  body[data-page="list"] tbody > tr > td:nth-child(2) { grid-area: seats; font-size: 13px; font-weight: 600; color: #5B6675; align-self: baseline; margin-left: -6px; } /* sits right after the people count (column gap is 10 px) */
   body[data-page="list"] tbody > tr > td:nth-child(2)::before { content: "/ "; }
   body[data-page="list"] tbody > tr > td:nth-child(2)::after { content: " seats"; }
-  body[data-page="list"] tbody > tr > td:nth-child(3) { grid-area: people; font-size: 13px; color: #5B6675; align-self: center; }
+  body[data-page="list"] tbody > tr > td:nth-child(3) { grid-area: people; font-size: 13px; color: #5B6675; align-self: baseline; }
+  body[data-page="list"] tbody > tr > td:nth-child(3) > span { align-items: baseline !important; }
+  body[data-page="list"] tbody > tr > td:nth-child(3) iconify-icon { align-self: center; }
   body[data-page="list"] tbody > tr > td:nth-child(4) { grid-area: status; text-align: right; }
   body[data-page="list"] tbody > tr > td:nth-child(5) { grid-area: booking; font-size: 12px; color: #5B6675; white-space: normal !important; }
   body[data-page="list"] tbody > tr > td:nth-child(5):not(:empty) { margin-top: 6px; }
