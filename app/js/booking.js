@@ -34,7 +34,6 @@
   let deadlineNote = null;                                 // the "change the time until …" line
   function updateSummary() {
     const s = toMin(start.value), e = toMin(end.value);
-    setField('selection.time', `${start.value}–${end.value}`);
     setField('summary.time', `${start.value}–${end.value}`);
     setField('summary.durationMinutes', e - s);
     setField('validation.minutes', e - s);

@@ -157,9 +157,6 @@ window.STUB_DATA = {
         }
       ]
     },
-    "selection": {
-      "time": "-14:15-15:15"
-    },
     "now": {
       "time": "-13:27"
     },

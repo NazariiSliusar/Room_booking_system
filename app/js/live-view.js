@@ -155,8 +155,10 @@
     const label = document.querySelector('[data-field="now.time"]');
     const line = label && label.parentElement && label.parentElement.parentElement;
     const sc = document.getElementById('tl-scroll');
-    if (line && sc) line.style.visibility = parseFloat(line.style.left) < sc.scrollLeft + 256 ? 'hidden' : '';
+    if (line && sc) line.style.visibility = parseFloat(line.style.left) < sc.scrollLeft + nameColumn() ? 'hidden' : '';
   }
+  // width of the sticky room-name column: 256 px on desktop, narrower on phones (css/mobile.css)
+  const nameColumn = () => { const c = document.querySelector('#tl-scroll [data-room] > div:first-child'); return c ? c.offsetWidth : 256; };
   const scrollBox = document.getElementById('tl-scroll');
   if (scrollBox) scrollBox.addEventListener('scroll', clipNowLine, { passive: true });
 
@@ -199,7 +201,7 @@
       if (past) past.style.width = day.nowMin == null ? '0px' : `${(clamp(day.nowMin, DAY_START, DAY_END) - DAY_START) * PX}px`;
       placeBookings(track, r.bookings, r, row.dataset.room, day, px, mainBlock);
     }
-    nowLine(day, m => `${256 + (m - DAY_START) * PX}px`); // 256 px = room name column
+    nowLine(day, m => `${nameColumn() + (m - DAY_START) * PX}px`);
     const sc = document.getElementById('tl-scroll');
     // open at "now" today, at 08:00 on other days (the day is 24 h wide, so it scrolls)
     if (sc && !scrolled) { sc.scrollLeft = Math.max(0, ((day.nowMin != null ? day.nowMin : 8 * 60 + 400 / PX) - DAY_START) * PX - 400); scrolled = true; }
@@ -242,7 +244,7 @@
     const s = clamp(toMin(start.value), DAY_START, DAY_END), e = clamp(toMin(end.value), DAY_START, DAY_END);
     box.style.left = pct(s);
     box.style.width = pct(e, s);
-    box.style.backgroundColor = '#fff'; // solid: covers a booked block under it instead of mixing the texts
+    box.style.backgroundColor = '#C9D9F0'; // filled, and solid: covers a booked block under it instead of mixing with it
   }
   function paintPreview(data) {
     const box = document.querySelector('.timeline-bg');

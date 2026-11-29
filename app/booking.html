@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="js/tailwind-config.js"></script>
   <link rel="stylesheet" href="css/booking.css">
+  <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body data-page="booking">
   <div class="min-h-screen bg-bg flex overflow-hidden">
@@ -161,9 +162,7 @@
                 </div>
                 <div class="absolute inset-y-0 left-[70.833%] w-[2.083%] hatch-pattern border-x border-[#8A94A3] cursor-not-allowed" title="Not available: would leave a 15-min gap (min. 30 min)"></div>
 
-                <div class="absolute inset-y-1 left-[52.083%] w-[8.333%] bg-primary/5 border-2 border-primary rounded-md z-10 flex flex-col items-center justify-center cursor-move">
-                  <span class="text-[11px] font-bold text-primary text-center px-1 leading-tight">Your booking<br><span data-field="selection.time">-14:15-15:15</span></span>
-                </div>
+                <div class="absolute inset-y-1 left-[52.083%] w-[8.333%] bg-primary/5 border-2 border-primary rounded-md z-10 flex flex-col items-center justify-center cursor-move" title="Your booking" aria-label="Your booking"></div>
 
                 <div class="absolute inset-y-0 w-[2px] bg-red-500 z-20 shadow-sm" style="left: 45.41%">
                   <div class="absolute -top-6 -left-6 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded shadow-sm font-bold">Now <span data-field="now.time">-13:27</span></div>
@@ -176,7 +175,7 @@
                   <span class="text-[13px] font-semibold text-text-secondary">Booked</span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span class="w-3 h-3 rounded-sm border border-primary bg-primary/10"></span>
+                  <span class="w-3 h-3 rounded-sm border border-primary bg-[#C9D9F0]"></span>
                   <span class="text-[13px] font-semibold text-text-secondary">Your selection</span>
                 </div>
                 <div class="flex items-center gap-2">
@@ -306,6 +305,7 @@
   <script src="js/live-data.js"></script>
   <script src="js/api.js"></script>
   <script src="js/live-view.js"></script>
+  <script src="js/mobile.js"></script>
   <script src="js/bind.js"></script>
   <script src="js/contacts.js"></script>
   <script src="js/join.js"></script>
