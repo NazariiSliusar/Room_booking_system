@@ -21,6 +21,11 @@
   if (q.get('sim') === 'on') store.set(KEY, '1');
   if (q.get('sim') === 'off') store.set(KEY, null);
   if (q.has('simskip')) store.set(SKIP, q.get('simskip') || null);
+  if (q.has('sim') || q.has('simskip')) {   // take the switch out of the address, so a reload or a link can't turn it back on
+    q.delete('sim'); q.delete('simskip');
+    const rest_ = q.toString();
+    history.replaceState(null, '', location.pathname + (rest_ ? `?${rest_}` : '') + location.hash);
+  }
 
   const rest = async (path, body) => {
     const res = await fetch(`${cfg.supabaseUrl}/rest/v1/${path}`, {
@@ -40,7 +45,7 @@
   if (document.body) document.body.append(dot);
 
   const rooms = new Map();   // board_key -> simulated state
-  let timer = null, started = Date.now();
+  let timer = null, starting = false, started = Date.now();
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
   async function loadRooms() {
@@ -61,6 +66,7 @@
   }
 
   async function tick() {
+    if (store.get(KEY) !== '1') { stop(); return; }   // switched off here or in another tab
     let running = new Set();
     try {   // rooms with a booking running now: keep someone there, so the demo never releases a real booking
       const st = await rest('v_room_status?select=room_id,current_booking_id&current_booking_id=not.is.null');
@@ -89,10 +95,14 @@
   }
 
   async function start() {
-    if (timer) return;
+    if (timer || starting) return;
+    starting = true;
     dot.style.display = '';
     try { await loadRooms(); } catch (err) { console.warn('Demo simulation: rooms not loaded', err.message); }
+    starting = false;
+    if (store.get(KEY) !== '1') { dot.style.display = 'none'; return; }   // switched off while loading
     await tick();
+    clearInterval(timer);
     timer = setInterval(tick, PERIOD);
     if (window.App && window.App.load) setTimeout(() => window.App.load(), 800);   // show the rooms online right away
   }
@@ -101,8 +111,10 @@
     dot.style.display = 'none';
   }
   function toggle() {
-    if (timer) { store.set(KEY, null); stop(); } else { store.set(KEY, '1'); start(); }
+    if (timer || starting) { store.set(KEY, null); stop(); } else { store.set(KEY, '1'); start(); }
   }
+  // the other tabs of this site follow the switch right away
+  addEventListener('storage', e => { if (e.key === KEY) { if (e.newValue === '1') start(); else stop(); } });
 
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'S' || e.key === 's')) { e.preventDefault(); toggle(); }
