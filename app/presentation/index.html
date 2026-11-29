@@ -45,6 +45,15 @@ h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; letter-spacing: -1
 .anim-3 { animation: rise 600ms ease-out 550ms both; }
 @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
 
+/* thanks: text left, QR right */
+.thanks { flex-direction: row; justify-content: space-between; align-items: center; }
+.thanks-text { display: flex; flex-direction: column; gap: 32px; }
+.thanks .ask { font-size: 72px; font-weight: 700; color: #9FC2FF; font-family: 'Space Grotesk', Arial, sans-serif; }
+.thanks .try { font-size: 32px; line-height: 1.5; color: var(--mist); }
+.thanks .url { color: #7FD6A3; font-weight: 600; }
+.qr-card { background: #FBFBF8; border-radius: 32px; padding: 40px; }
+.qr { width: 520px; height: 520px; display: block; }
+
 /* solution */
 .split { display: grid; grid-template-columns: 560px 1fr; gap: 64px; align-items: center; flex: 1; margin-top: 48px; }
 .lead { font-size: 32px; line-height: 1.4; color: var(--soft); }
@@ -197,6 +206,16 @@ x-icon{display:inline-block;color:var(--green)} x-icon svg{width:100%;height:100
 <div class="zoom fragment"><img src="img/g_join_accepted.png" alt="Request accepted, a seat is yours, enlarged"><p class="zcap">4 · Accepted: come in, a seat is yours</p></div>
 <div class="zoom fragment"><img src="img/g_lost.png" alt="Lost and found on the map and in the room panel, enlarged"><p class="zcap">Lost &amp; found: marked on the map until it’s picked up</p></div>
 </section>
+<section id="thanks" class="dark thanks">
+<div class="thanks-text">
+<p class="eyebrow">SMART CAMPUS ROOM ASSISTANT</p>
+<h1 class="big anim-1">Thank you!</h1>
+<p class="ask anim-2">Questions?</p>
+<p class="try anim-3">Try it yourself: scan the code<br><span class="url">room-booking-system.nazrii-sliusar.workers.dev</span></p>
+</div>
+<div class="qr-card anim-2"><img class="qr" src="img/qr.png" alt="QR code to the Smart Campus website, room-booking-system.nazrii-sliusar.workers.dev"></div>
+</section>
+
 
 </div>
 <div id="hint"></div>
